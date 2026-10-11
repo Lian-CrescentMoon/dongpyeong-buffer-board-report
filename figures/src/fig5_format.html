@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css">
+<style>.f{fill:#f4f3ee;stroke:#555;stroke-width:1.6}.h{fill:#e5effa;stroke:#185fa5;stroke-width:1.6}.b{fill:#e7f3dc;stroke:#3b6d11;stroke-width:1.6}.k{fill:#fdf0d8;stroke:#a5650b;stroke-width:1.6}.p{fill:#eeedfe;stroke:#534ab7;stroke-width:1.6}</style></head><body>
+<svg width="1400" height="820" viewBox="0 0 1400 820" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<text class="t" x="30" y="40">(가) 레코드 1개 = 4초 조각 1개   (seg_000000123.bin)</text>
+<rect class="f" x="30" y="60" width="170" height="70"/><text class="s" x="115" y="92" text-anchor="middle">"CCTVSEG1"</text><text class="xs" x="115" y="116" text-anchor="middle">8바이트</text>
+<rect class="f" x="200" y="60" width="110" height="70"/><text class="s" x="255" y="92" text-anchor="middle">헤더 길이</text><text class="xs" x="255" y="116" text-anchor="middle">4바이트</text>
+<rect class="h" x="310" y="60" width="580" height="70"/><text class="s" x="600" y="92" text-anchor="middle">헤더 (JSON, 평문)</text><text class="xs" x="600" y="116" text-anchor="middle">dev · seq · ts_ns · prev · nonce · enc · wrapped</text>
+<rect class="f" x="890" y="60" width="110" height="70"/><text class="s" x="945" y="92" text-anchor="middle">본문 길이</text><text class="xs" x="945" y="116" text-anchor="middle">4바이트</text>
+<rect class="b" x="1000" y="60" width="370" height="70"/><text class="s" x="1185" y="92" text-anchor="middle">본문 = AES-256-GCM 암호문</text><text class="xs" x="1185" y="116" text-anchor="middle">영상 조각(약 2MB) + 인증 태그</text>
+
+<rect class="k" x="310" y="170" width="560" height="150" rx="8"/>
+<text class="s" x="325" y="200">· 데이터키(DEK): 조각마다 새로 만든 256비트 난수</text>
+<text class="s" x="325" y="228">· enc + wrapped = DEK를 서버 공개키로 감싼 것</text>
+<text class="xs" x="345" y="252">HPKE (DHKEM X25519 · HKDF-SHA256 · AES-256-GCM)</text>
+<text class="s" x="325" y="280">· 보드는 DEK를 쓰고 바로 버림 → 서버 비밀키 없이는 못 품</text>
+<text class="s" x="325" y="306">· AAD = {dev, seq, ts_ns, prev}  → 위치·시각·장치 바꿔치기 차단</text>
+
+<text class="t" x="30" y="380">(나) 해시 사슬</text>
+<rect class="f" x="30" y="400" width="170" height="70" rx="6"/><text class="s" x="115" y="442" text-anchor="middle">GENESIS (0×32)</text>
+<rect class="b" x="270" y="400" width="210" height="70" rx="6"/><text class="s" x="375" y="430" text-anchor="middle">레코드 1</text><text class="xs" x="375" y="454" text-anchor="middle">prev = GENESIS</text>
+<rect class="b" x="550" y="400" width="210" height="70" rx="6"/><text class="s" x="655" y="430" text-anchor="middle">레코드 2</text><text class="xs" x="655" y="454" text-anchor="middle">prev = H1</text>
+<rect class="b" x="830" y="400" width="210" height="70" rx="6"/><text class="s" x="935" y="430" text-anchor="middle">레코드 n</text><text class="xs" x="935" y="454" text-anchor="middle">prev = H(n-1)</text>
+<line class="thin" x1="200" y1="435" x2="266" y2="435" marker-end="url(#a)"/><line class="thin" x1="480" y1="435" x2="546" y2="435" marker-end="url(#a)"/><line class="thin" x1="760" y1="435" x2="826" y2="435" marker-end="url(#a)" style="stroke-dasharray:5 5"/>
+<text class="s" x="1070" y="430">Hn = SHA-256( H(n-1) ‖ 레코드 n )</text>
+<text class="xs" x="1070" y="456">중간 삭제·순서 바꿈 → 사슬 끊김</text>
+
+<text class="t" x="30" y="540">(다) 앵커 = 60초마다 TPM 서명   (anchor_000000123.json)</text>
+<rect class="p" x="30" y="560" width="760" height="240" rx="8"/>
+<text class="s" x="50" y="595">payload (JSON)</text>
+<text class="xs" x="70" y="622">dev: 장치 이름 · upto_seq: 이 앵커가 덮는 마지막 순번</text>
+<text class="xs" x="70" y="646">chain: 그 순번까지의 사슬 끝 해시 Hn</text>
+<text class="xs" x="70" y="670">counter: TPM NV 단조 카운터 값 (줄어들 수 없음)</text>
+<text class="xs" x="70" y="694">ts_ns: 서명 시각</text>
+<text class="xs" x="70" y="718">dropped_total: 공간 부족으로 버린 조각 수 · v: 형식 버전(2)</text>
+<text class="s" x="50" y="770">sig = ECDSA P-256( SHA-256(payload) )  — 서명 키는 TPM 밖으로 나오지 않음</text>
+<path class="thin" d="M935 470 L935 520 L800 600" marker-end="url(#a)" style="stroke-dasharray:5 5"/>
+<text class="xs" x="860" y="510">chain = Hn</text>
+<rect class="note" x="830" y="600" width="540" height="160" rx="8" style="fill:#f4f3ee;stroke:#bdbbb3"/>
+<text class="s" x="850" y="635">서버 판정</text>
+<text class="xs" x="850" y="665">· 서명: 등록해 둔 보드 공개키로 검증</text>
+<text class="xs" x="850" y="690">· chain: 서버가 직접 계산한 사슬 끝과 같아야 함</text>
+<text class="xs" x="850" y="715">· counter: 마지막으로 받은 값보다 커야 함 (되돌리기 차단)</text>
+<text class="xs" x="850" y="740">· 통과한 순번까지만 확인 응답 → 보드가 삭제 가능</text>
+</svg></body></html>

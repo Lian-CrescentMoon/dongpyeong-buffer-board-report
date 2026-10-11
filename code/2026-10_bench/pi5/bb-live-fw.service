@@ -1,0 +1,12 @@
+[Unit]
+Description=Bench buffer board - firewall for the live relay port (8554)
+Before=bb-live.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/bb/bb_live.nft
+ExecStop=/usr/sbin/nft delete table inet bb_live
+
+[Install]
+WantedBy=multi-user.target

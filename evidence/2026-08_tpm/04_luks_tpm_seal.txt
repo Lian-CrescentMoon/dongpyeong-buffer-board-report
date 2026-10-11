@@ -1,0 +1,136 @@
+# 2026-08-14~15 Raspberry Pi 4 + LetsTrust TPM(SLB9672) 실험 출력
+# 내용: LUKS2 키를 TPM 에 봉인: 무암호 해제 성공, PCR16 변경 후 해제 거부, PCR 미측정 경고
+# 실험 당시 터미널의 명령과 출력을 그대로 옮김(PC 쪽 로컬 경로만 줄임). 시각은 UTC.
+
+ls: cannot access '/usr/lib/systemd/systemd-cryptsetup': No such file or directory
+---
+
+===== 2026-08-14T17:41:46.677Z
+$ cat > /tmp/pi-luks2.sh <<'EOF'
+set -e
+export PATH=/usr/sbin:/sbin:$PATH
+export TPM2TOOLS_TCTI="device:/dev/tpmrm0"
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq systemd-cryptsetup 2>&1 | tail -2
+echo "cryptenroll: $(command -v systemd-cryptenroll)"
+CS=/usr/lib/systemd/systemd-cryptsetup
+echo "cryptsetup helper: $(ls $CS 2>/dev/null || echo MISSING)"
+mkdir -p ~/tpm-lab/02-luks && cd ~/tpm-lab/02-luks
+
+setup_vol () { # $1 name -> echoes loop dev
+  rm -f "$1.img"; truncate -s 128M "$1.img"
+  local L; L=$(sudo losetup -f --show "$1.img")
+  echo -n "testpass" | sudo cryptsetup luksFormat --type luks2 --batch-mode "$L" - >/dev/null 2>&1
+  echo "$L"
+}
+cleanup () { sudo $CS detach "$1" 2>/dev/null || true; }
+
+echo
+echo "############ A. sealed with NO PCR policy ############"
+LA=$(setup_vol volA); echo "  volA -> $LA (LUKS2)"
+echo -n "testpass" | sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs= --unlock-key-file=/dev/stdin "$LA"
+echo "  token in header:"
+sudo cryptsetup luksDump "$LA" | grep -E "^\s+[0-9]+: systemd-tpm2|tpm2-pcrs|tpm2-blob|tpm2_srk" | head -4
+echo "  --- unlock with TPM only ---"
+if sudo $CS attach volA_test "$LA" - tpm2-device=auto; then
+  echo "  ==> UNLOCKED via TPM, no passphrase: $(ls -l /dev/mapper/volA_test | awk '{print $NF}')"
+  cleanup volA_test
+else echo "  unlock FAILED"; fi
+
+echo
+echo "############ B. sealed bound to PCR 16 ############"
+echo "  PCR16 now: $(tpm2_pcrread sha256:16 | tail -1 | awk '{print $NF}')"
+LB=$(setup_vol volB); echo "  volB -> $LB"
+echo -n "testpass" | sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=16 --unlock-key-file=/dev/stdin "$LB"
+echo "  --- unlock while PCR16 unchanged ---"
+if sudo $CS attach volB_test "$LB" - tpm2-device=auto; then echo "  ==> UNLOCKED (expected)"; cleanup volB_test
+else echo "  unlock failed (unexpected)"; fi
+
+echo
+echo "  --- simulate a changed boot state: extend PCR 16 ---"
+tpm2_pcrextend 16:sha256=$(printf 'tampered-boot' | sha256sum | cut -d' ' -f1)
+echo "  PCR16 now: $(tpm2_pcrread sha256:16 | tail -1 | awk '{print $NF}')"
+if sudo $CS attach volB_test "$LB" - tpm2-device=auto 2>/dev/null; then
+  echo "  UNEXPECTED: still unlocked"; cleanup volB_test
+else
+  echo "  ==> correctly REFUSED. Sealed key is withheld when the measured state changes."
+fi
+
+echo
+echo "############ cleanup ############"
+sudo losetup -d "$LA" "$LB" 2>/dev/null || true
+sudo losetup -a | head -3
+EOF
+ssh -o BatchMode=yes pi4 'bash -s' < /tmp/pi-luks2.sh
+Exit code 143
+Command timed out after 5m 0s
+Setting up systemd-cryptsetup (257.13-1~deb13u1) ...
+
+Processing triggers for man-db (2.13.1-1) ...
+
+cryptenroll: /usr/bin/systemd-cryptenroll
+cryptsetup helper: /usr/lib/systemd/systemd-cryptsetup
+
+############ A. sealed with NO PCR policy ############
+  volA -> /dev/loop1 (LUKS2)
+New TPM2 token enrolled as key slot 1.
+  token in header:
+  0: systemd-tpm2
+	tpm2-blob:        00 9e 00 20 71 08 6f ea 52 25 fa bf 46 56 b0 cc
+  --- unlock with TPM only ---
+  ==> UNLOCKED via TPM, no passphrase: ../dm-0
+
+############ B. sealed bound to PCR 16 ############
+  PCR16 now: 0x0000000000000000000000000000000000000000000000000000000000000000
+  volB -> /dev/loop2
+TPM2 device supports SHA256 PCR bank but none of the selected PCRs are valid! Firmware apparently did not initialize any of the selected PCRs. Proceeding anyway with SHA256 bank. PCR policy effectively unenforced!
+New TPM2 token enrolled as key slot 1.
+  --- unlock while PCR16 unchanged ---
+  ==> UNLOCKED (expected)
+
+  --- simulate a changed boot state: extend PCR 16 ---
+  PCR16 now: 0xA461ADA35AD06D3467BF67BBC286A804EE79B4D30636ADE65627BB6E311A24EC
+
+===== 2026-08-14T17:42:18.390Z
+$ cat > /tmp/pi-luks3.sh <<'EOF'
+export PATH=/usr/sbin:/sbin:$PATH
+export TPM2TOOLS_TCTI="device:/dev/tpmrm0"
+CS=/usr/lib/systemd/systemd-cryptsetup
+cd ~/tpm-lab/02-luks
+sudo $CS detach volA_test 2>/dev/null; sudo $CS detach volB_test 2>/dev/null
+LB=$(sudo losetup -j volB.img | cut -d: -f1)
+echo "volB loop: $LB"
+echo "PCR16 currently: $(tpm2_pcrread sha256:16 | tail -1 | awk '{print $NF}')"
+echo
+echo "--- unlock attempt with PCR16 changed (headless, no prompt fallback) ---"
+if sudo timeout 30 $CS attach volB_test "$LB" - tpm2-device=auto,headless=true 2>&1 | tail -4; then :; fi
+if [ -e /dev/mapper/volB_test ]; then
+  echo "  UNEXPECTED: unlocked"; sudo $CS detach volB_test
+else
+  echo "  ==> REFUSED as expected: the sealed key was not released."
+fi
+echo
+echo "--- control: volA (no PCR policy) still unlocks ---"
+LA=$(sudo losetup -j volA.img | cut -d: -f1)
+if sudo timeout 30 $CS attach volA_test "$LA" - tpm2-device=auto,headless=true 2>/dev/null && [ -e /dev/mapper/volA_test ]; then
+  echo "  ==> volA still unlocks (PCR-independent policy). Correct."
+  sudo $CS detach volA_test
+else
+  echo "  volA failed too"
+fi
+echo
+echo "--- cleanup ---"
+sudo losetup -D 2>/dev/null; sudo losetup -a | wc -l; echo "loop devices remaining"
+EOF
+ssh -o BatchMode=yes pi4 'bash -s' < /tmp/pi-luks3.sh
+volB loop: /dev/loop2
+PCR16 currently: 0xA461ADA35AD06D3467BF67BBC286A804EE79B4D30636ADE65627BB6E311A24EC
+
+--- unlock attempt with PCR16 changed (headless, no prompt fallback) ---
+Failed to unseal secret using TPM2: Operation not permitted
+Set cipher aes, mode xts-plain64, key size 512 bits for device /dev/loop2.
+Failed to unseal secret using TPM2: Operation not permitted
+Password querying disabled via 'headless' option.
+  ==> REFUSED as expected: the sealed key was not released.
+
+--- control: volA (no PCR policy) still unlocks ---
+  ==> volA still unlocks (PCR-independent policy). Correct.

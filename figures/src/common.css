@@ -1,0 +1,22 @@
+html,body{margin:0;padding:0;background:#ffffff}
+body{font-family:"Malgun Gothic","맑은 고딕",sans-serif;color:#1f1f1f}
+svg{display:block}
+svg text{font-family:"Malgun Gothic","맑은 고딕",sans-serif;fill:#1f1f1f}
+.t{font-size:22px;font-weight:700}
+.s{font-size:17px;fill:#444}
+.xs{font-size:15px;fill:#555}
+.num{font-size:26px;font-weight:700}
+.box{fill:#ffffff;stroke:#222;stroke-width:2.2}
+.board{fill:none;stroke:#222;stroke-width:2.6}
+.blue{stroke:#2251c9;stroke-width:3;fill:none}
+.red{stroke:#d22b2b;stroke-width:3;fill:none}
+.ok{fill:#e7f3dc;stroke:#3b6d11;stroke-width:2.4}
+.part{fill:#fdf0d8;stroke:#a5650b;stroke-width:2.4}
+.sub{fill:#e5effa;stroke:#185fa5;stroke-width:2.4;stroke-dasharray:9 6}
+.no{fill:#f1f0ec;stroke:#8a8983;stroke-width:2.4;stroke-dasharray:3 6}
+.lok{stroke:#3b6d11;stroke-width:3.4;fill:none}
+.lpart{stroke:#a5650b;stroke-width:3.4;fill:none}
+.lsub{stroke:#185fa5;stroke-width:3;fill:none;stroke-dasharray:9 6}
+.lno{stroke:#8a8983;stroke-width:3;fill:none;stroke-dasharray:3 6}
+.thin{stroke:#555;stroke-width:2;fill:none}
+.grp{fill:#fafaf7;stroke:#9a9890;stroke-width:1.8;stroke-dasharray:8 6}

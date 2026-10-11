@@ -1,0 +1,12 @@
+{
+ "dev": "asclab-pi-5",
+ "last_seq": 953,
+ "chain": "c1c639ffd8321971f7a77a04288eeeaa68c508d081230a0025aea3e1dd4e94a5",
+ "last_counter": 80,
+ "anchored_seq": 953,
+ "acked_seq": 953,
+ "records_ok": 953,
+ "anchors_ok": 64,
+ "heads": {},
+ "halted": false
+}

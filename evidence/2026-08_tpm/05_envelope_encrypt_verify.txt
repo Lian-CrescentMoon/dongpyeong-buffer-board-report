@@ -1,0 +1,118 @@
+# 2026-08-14~15 Raspberry Pi 4 + LetsTrust TPM(SLB9672) 실험 출력
+# 내용: 봉투 암호화 20조각 → 서버 검증. 1차 실행은 검증 코드의 서명 형식 처리 오류로 sig=BAD, 수정 후 ACCEPTED
+# 실험 당시 터미널의 명령과 출력을 그대로 옮김(PC 쪽 로컬 경로만 줄임). 시각은 UTC.
+
+
+--- cleanup ---
+2
+loop devices remaining
+
+===== 2026-08-14T17:45:33.157Z
+$ cat > /tmp/pi-run3.sh <<'EOF'
+set -e
+export PATH=/usr/sbin:/sbin:$PATH
+export TPM2TOOLS_TCTI="device:/dev/tpmrm0"
+cd ~/tpm-lab/03-envelope
+
+echo "########## generate server keypair (simulating the KMS) ##########"
+python3 make_server_key.py server_sk.raw server_pk.raw
+echo
+
+echo "########## DEVICE: buffer 20 segments (20 MB, 8 Mbps class) ##########"
+rm -rf cache out
+python3 device_cache.py --pubkey server_pk.raw --cache-dir cache \
+        --segments 20 --segment-bytes 1000000 --anchor-every 5
+echo
+echo "cache contents:"
+ls cache | head -6; echo "  ... $(ls cache | wc -l) files, $(du -sh cache | cut -f1) total"
+
+echo
+echo "########## can the DEVICE read its own cache back? ##########"
+python3 - <<'PY'
+import glob, cache_lib as cl
+p = sorted(glob.glob("cache/seg_*.bin"))[0]
+h, b = cl.parse_segment(open(p,"rb").read())
+print("  header fields available on device:", ", ".join(sorted(h)))
+print("  wrapped data key is present, but unwrapping needs the server private key.")
+try:
+    open("server_sk.raw","rb")
+    print("  (this test box also holds server_sk.raw only because we simulate both ends)")
+except FileNotFoundError:
+    pass
+PY
+
+echo
+echo "########## SERVER: verify + decrypt the whole cache ##########"
+python3 server_verify.py --privkey server_sk.raw --signing-pub seg_pub.pem \
+        --cache-dir cache --out-dir out
+EOF
+ssh -o BatchMode=yes pi4 'bash -s' < /tmp/pi-run3.sh
+Exit code 1
+########## generate server keypair (simulating the KMS) ##########
+private: server_sk.raw (server/KMS only)
+public : server_pk.raw (shipped to the device)
+
+########## DEVICE: buffer 20 segments (20 MB, 8 Mbps class) ##########
+device   : asclab-pi-4
+cache    : cache
+segments : 20 x 1000000 bytes
+anchor   : every 5 segments
+
+  seq    5  chain 564e5086d9759ff2...  counter 3  anchor signed
+  seq   10  chain cc7b5446430b15d4...  counter 4  anchor signed
+  seq   15  chain f77f75a0fc6a7483...  counter 5  anchor signed
+  seq   20  chain f7c04a0f93721949...  counter 6  anchor signed
+
+encrypted 20.0 MB in 0.54s  ->  37.3 MB/s (298.1 Mbps of camera stream)
+TPM anchors: 4 in 3.32s (831 ms each)
+chain head : f7c04a0f937219496b252a2e3ab43288b5ac5299894fce1a5695fb93f45b59fa
+
+cache contents:
+anchor_000005.json
+anchor_000010.json
+anchor_000015.json
+anchor_000020.json
+cache_state.json
+seg_000001.bin
+  ... 25 files, 20M total
+
+########## can the DEVICE read its own cache back? ##########
+  header fields available on device: dev, enc, nonce, prev, seq, ts_ns, wrapped
+  wrapped data key is present, but unwrapping needs the server private key.
+  (this test box also holds server_sk.raw only because we simulate both ends)
+
+########## SERVER: verify + decrypt the whole cache ##########
+segments found : 20
+anchors found  : 4
+
+  FAIL  anchor@5     sig=BAD chain=ok counter=3
+  FAIL  anchor@10    sig=BAD chain=ok counter=4
+  FAIL  anchor@15    sig=BAD chain=ok counter=5
+  FAIL  anchor@20    sig=BAD chain=ok counter=6
+
+decrypted 20/20 segments
+
+VERDICT: REJECTED - 4 problem(s)
+  - anchor 5: bad TPM signature
+  - anchor 10: bad TPM signature
+  - anchor 15: bad TPM signature
+  - anchor 20: bad TPM signature
+
+===== 2026-08-14T17:46:32.809Z
+$ cd "<PC 작업폴더>" && python - <<'PYEOF'
+import io
+p = "server_verify.py"
+s = io.open(p, encoding="utf-8").read()
+s = s.replace("from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature\n", "")
+io.open(p, "w", encoding="utf-8").write(s)
+print("cleaned unused import")
+PYEOF
+scp -q server_verify.py pi4:~/tpm-lab/03-envelope/ && ssh -o BatchMode=yes pi4 'cd ~/tpm-lab/03-envelope && export TPM2TOOLS_TCTI="device:/dev/tpmrm0" && python3 server_verify.py --privkey server_sk.raw --signing-pub seg_pub.pem --cache-dir cache --out-dir out'
+cleaned unused import
+
+segments found : 20
+anchors found  : 4
+
+  OK    anchor@5     sig=ok chain=ok counter=3
+  OK    anchor@10    sig=ok chain=ok counter=4
+  OK    anchor@15    sig=ok chain=ok counter=5

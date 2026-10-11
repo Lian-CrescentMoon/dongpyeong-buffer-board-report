@@ -1,0 +1,173 @@
+# 2026-08-14~15 Raspberry Pi 4 + LetsTrust TPM(SLB9672) 실험 출력
+# 내용: 공격 5종: 바이트 변조, 공개키로 위조+사슬 재구성, 구간 삭제, 되돌리기, 장치 자체 복호
+# 실험 당시 터미널의 명령과 출력을 그대로 옮김(PC 쪽 로컬 경로만 줄임). 시각은 UTC.
+
+  OK    anchor@20    sig=ok chain=ok counter=6
+
+decrypted 20/20 segments
+
+VERDICT: ACCEPTED - every segment decrypts, chain is intact, anchors are TPM-signed, counter moves forward
+
+===== 2026-08-14T17:47:15.916Z
+$ cd "<PC 작업폴더>" && cat > attacks.py <<'PYEOF'
+#!/usr/bin/env python3
+"""Adversary simulations against a stolen cache card.
+
+The attacker is assumed to have: the card, full knowledge of the format, and
+the server's PUBLIC key (it is public by definition). They do NOT have the
+server private key, and they cannot use the device's TPM signing key.
+"""
+import glob, hashlib, json, os, shutil, subprocess, sys, time
+from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PublicKey
+import cache_lib as cl
+
+SRC = "cache"
+
+
+def fresh(name):
+    dst = f"attack_{name}"
+    shutil.rmtree(dst, ignore_errors=True)
+    shutil.copytree(SRC, dst)
+    return dst
+
+
+def verify(dst, min_counter=0):
+    r = subprocess.run(
+        [sys.executable, "server_verify.py", "--privkey", "server_sk.raw",
+         "--signing-pub", "seg_pub.pem", "--cache-dir", dst,
+         "--min-counter", str(min_counter)],
+        capture_output=True, text=True)
+    tail = [l for l in r.stdout.splitlines() if l.startswith(("VERDICT", "  -", "  FAIL"))]
+    return r.returncode, tail
+
+
+def banner(n, title):
+    print(f"\n{'='*66}\n[{n}] {title}\n{'='*66}")
+
+
+# 1 -------------------------------------------------------------------------
+banner(1, "Flip one byte of ciphertext (crude tampering)")
+d = fresh("bitflip")
+p = os.path.join(d, "seg_000012.bin")
+raw = bytearray(open(p, "rb").read())
+raw[-100] ^= 0x01
+open(p, "wb").write(raw)
+rc, tail = verify(d)
+print("\n".join(tail[:4]))
+print("-> detected" if rc else "-> NOT DETECTED")
+
+# 2 -------------------------------------------------------------------------
+banner(2, "Forge a segment with the server's PUBLIC key, and rebuild the chain")
+print("This is the attack that encryption ALONE cannot stop: the public key is")
+print("public, so the attacker can produce a segment the server will decrypt.\n")
+d = fresh("forge")
+pk = X25519PublicKey.from_public_bytes(open("server_pk.raw", "rb").read())
+# rebuild the chain from segment 12 onward with a forged frame at 12
+chain = cl.GENESIS
+for seq in range(1, 21):
+    p = os.path.join(d, f"seg_{seq:06d}.bin")
+    if seq < 12:
+        chain = hashlib.sha256(chain + open(p, "rb").read()).digest()
+        continue
+    if seq == 12:
+        payload = b"FORGED FOOTAGE - inserted by whoever holds the card" * 400
+    else:
+        h, b = cl.parse_segment(open(p, "rb").read())
+        payload = b"re-encrypted passthrough" * 400
+    rec, chain = cl.seal_segment(pk, "asclab-pi-4", seq, time.time_ns(), chain, payload)
+    open(p, "wb").write(rec)
+rc, tail = verify(d)
+print("\n".join(tail[:6]))
+print("-> detected" if rc else "-> NOT DETECTED")
+print("   (segments still DECRYPT - but the TPM-signed anchors do not match,")
+print("    and the attacker cannot mint new anchors without the TPM.)")
+
+# 3 -------------------------------------------------------------------------
+banner(3, "Delete segments (hide an interval)")
+d = fresh("delete")
+for seq in (13, 14):
+    os.remove(os.path.join(d, f"seg_{seq:06d}.bin"))
+rc, tail = verify(d)
+print("\n".join(tail[:4]))
+print("-> detected" if rc else "-> NOT DETECTED")
+
+# 4 -------------------------------------------------------------------------
+banner(4, "Replay an older, genuinely TPM-signed cache (rollback)")
+print("Server has already accepted counter 6; attacker re-submits the state")
+print("as of counter 4 with its authentic signature.\n")
+d = fresh("replay")
+for seq in (15, 20):
+    os.remove(os.path.join(d, f"anchor_{seq:06d}.json"))
+for seq in range(11, 21):
+    os.remove(os.path.join(d, f"seg_{seq:06d}.bin"))
+rc, tail = verify(d, min_counter=6)
+print("\n".join(tail[:4]))
+print("-> detected" if rc else "-> NOT DETECTED")
+
+# 5 -------------------------------------------------------------------------
+banner(5, "Can the device decrypt its own cache?")
+print("Simulating a fully compromised device: attacker has root and everything")
+print("the device stores. What is available?\n")
+have = sorted(os.path.basename(x) for x in glob.glob("*.raw") + glob.glob("*.pem"))
+print("  files on device:", ", ".join(have))
+h, b = cl.parse_segment(open(f"{SRC}/seg_000001.bin", "rb").read())
+print("  segment header :", ", ".join(sorted(h)))
+print("\n  The wrapped data key can only be opened with the server's X25519")
+print("  private key, which exists solely in the server KMS. On a real device")
+print("  server_sk.raw is absent - it is here only because this one box is")
+print("  simulating both ends.")
+PYEOF
+scp -q attacks.py pi4:~/tpm-lab/03-envelope/ && ssh -o BatchMode=yes pi4 'cd ~/tpm-lab/03-envelope && export TPM2TOOLS_TCTI="device:/dev/tpmrm0" && python3 attacks.py'
+==================================================================
+[1] Flip one byte of ciphertext (crude tampering)
+==================================================================
+  FAIL  seg_000012.bin DECRYPT/AUTH FAILED (InvalidTag)
+  FAIL  seg_000013.bin CHAIN BREAK - previous hash does not match
+VERDICT: REJECTED - 2 problem(s)
+  - seg_000012.bin: decrypt/auth failed (InvalidTag)
+-> detected
+
+==================================================================
+[2] Forge a segment with the server's PUBLIC key, and rebuild the chain
+==================================================================
+This is the attack that encryption ALONE cannot stop: the public key is
+public, so the attacker can produce a segment the server will decrypt.
+
+  FAIL  anchor@15    sig=ok chain=MISMATCH counter=5
+  FAIL  anchor@20    sig=ok chain=MISMATCH counter=6
+VERDICT: REJECTED - 2 problem(s)
+  - anchor 15: chain head mismatch
+  - anchor 20: chain head mismatch
+-> detected
+   (segments still DECRYPT - but the TPM-signed anchors do not match,
+    and the attacker cannot mint new anchors without the TPM.)
+
+==================================================================
+[3] Delete segments (hide an interval)
+==================================================================
+  FAIL  seg_000015.bin SEQUENCE GAP (expected 13)
+  FAIL  seg_000015.bin CHAIN BREAK - previous hash does not match
+VERDICT: REJECTED - 2 problem(s)
+  - gap: expected seq 13, found 15
+-> detected
+
+==================================================================
+[4] Replay an older, genuinely TPM-signed cache (rollback)
+==================================================================
+Server has already accepted counter 6; attacker re-submits the state
+as of counter 4 with its authentic signature.
+
+  FAIL  anchor@5     sig=ok chain=ok counter=3 <= REPLAY
+  FAIL  anchor@10    sig=ok chain=ok counter=4 <= REPLAY
+VERDICT: REJECTED - 2 problem(s)
+  - anchor 5: counter rollback
+-> detected
+
+==================================================================
+[5] Can the device decrypt its own cache?
+==================================================================
+Simulating a fully compromised device: attacker has root and everything
+the device stores. What is available?
+
+  files on device: seg_pub.pem, server_pk.raw, server_sk.raw
+  segment header : dev, enc, nonce, prev, seq, ts_ns, wrapped

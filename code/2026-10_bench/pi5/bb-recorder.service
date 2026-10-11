@@ -1,0 +1,14 @@
+[Unit]
+Description=Bench buffer board - camera client (copies the camera stream into 4 s segments in RAM)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=asclab
+# No re-encoding (-c copy). Segments start on keyframes (camera sends one per second).
+ExecStart=/usr/bin/ffmpeg -nostdin -hide_banner -loglevel warning -rtsp_transport tcp -timeout 5000000 -i rtsp://10.42.0.152:8554/cam -map 0:v:0 -c copy -f segment -segment_time 4 -segment_format mpegts -reset_timestamps 1 -strftime 1 /run/bb/stage/seg_%%Y%%m%%d-%%H%%M%%S.ts
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

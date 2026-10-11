@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css">
+<style>.c{fill:#f4f3ee;stroke:#555;stroke-width:1.8}.tp{fill:#eeedfe;stroke:#534ab7;stroke-width:2}.sv{fill:#e5effa;stroke:#185fa5;stroke-width:2}.zone{fill:none;stroke:#534ab7;stroke-width:2;stroke-dasharray:9 6}</style></head><body>
+<svg width="1400" height="860" viewBox="0 0 1400 860" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<text class="t" x="30" y="40">(가) 장치 신원 — 제조사 인증서 사슬</text>
+<rect class="c" x="30" y="60" width="380" height="64" rx="8"/><text class="s" x="220" y="88" text-anchor="middle">Infineon OPTIGA(TM) Root CA 2</text><text class="xs" x="220" y="112" text-anchor="middle">RSA · ECC 각각 (자체 서명 루트)</text>
+<rect class="c" x="30" y="160" width="380" height="64" rx="8"/><text class="s" x="220" y="188" text-anchor="middle">Infineon OPTIGA TPM 2.0 CA 064</text><text class="xs" x="220" y="212" text-anchor="middle">중간 인증기관</text>
+<rect class="c" x="30" y="260" width="380" height="64" rx="8"/><text class="s" x="220" y="288" text-anchor="middle">EK 인증서 (TPM NV에 저장)</text><text class="xs" x="220" y="312" text-anchor="middle">RSA 0x1C00002 · ECC 0x1C0000A</text>
+<line class="thin" x1="220" y1="124" x2="220" y2="156" marker-end="url(#a)"/><line class="thin" x1="220" y1="224" x2="220" y2="256" marker-end="url(#a)"/>
+
+<rect class="zone" x="460" y="60" width="520" height="560" rx="16"/>
+<text class="t" x="480" y="94" style="fill:#534ab7">TPM 칩 내부 (비밀 부분은 밖으로 못 나옴)</text>
+<rect class="tp" x="490" y="120" width="460" height="64" rx="8"/><text class="s" x="720" y="148" text-anchor="middle">EK (보증 키) — 인증서의 공개키와 일치</text><text class="xs" x="720" y="172" text-anchor="middle">8월 실증: 공개키 SHA-256 값 일치 (RSA·ECC)</text>
+<rect class="tp" x="490" y="220" width="460" height="64" rx="8"/><text class="s" x="720" y="248" text-anchor="middle">AK (증명 키, ECDSA P-256)</text><text class="xs" x="720" y="272" text-anchor="middle">자격증명 활성화로 같은 TPM 안에 있음을 증명</text>
+<line class="thin" x1="410" y1="292" x2="486" y2="160" marker-end="url(#a)"/>
+<line class="thin" x1="720" y1="184" x2="720" y2="216" marker-end="url(#a)"/>
+<rect class="tp" x="490" y="340" width="460" height="64" rx="8"/><text class="s" x="720" y="368" text-anchor="middle">저장 키 0x81000001 (ECC P-256)</text><text class="xs" x="720" y="392" text-anchor="middle">restricted · decrypt (부모 키)</text>
+<rect class="tp" x="490" y="440" width="460" height="64" rx="8"/><text class="s" x="720" y="468" text-anchor="middle">앵커 서명 키 0x81000002 (ECDSA P-256)</text><text class="xs" x="720" y="492" text-anchor="middle">unrestricted · sign · 2026-10-06 생성</text>
+<line class="thin" x1="720" y1="404" x2="720" y2="436" marker-end="url(#a)"/>
+<rect class="tp" x="490" y="540" width="460" height="56" rx="8"/><text class="s" x="720" y="566" text-anchor="middle">NV 단조 카운터 0x1500001</text><text class="xs" x="720" y="588" text-anchor="middle">시험대 16 → 80 (앵커 64회)</text>
+
+<text class="t" x="1020" y="40">(나) 관제 서버</text>
+<rect class="sv" x="1020" y="60" width="360" height="110" rx="8"/><text class="s" x="1200" y="90" text-anchor="middle">서버 X25519 키쌍</text><text class="xs" x="1200" y="116" text-anchor="middle">비밀키: 서버에만 (제품은 HSM/KMS)</text><text class="xs" x="1200" y="140" text-anchor="middle">공개키: 보드에 배포 (암호화 전용)</text>
+<rect class="sv" x="1020" y="200" width="360" height="110" rx="8"/><text class="s" x="1200" y="230" text-anchor="middle">등록 정보</text><text class="xs" x="1200" y="256" text-anchor="middle">보드 앵커 서명 공개키 (고정)</text><text class="xs" x="1200" y="280" text-anchor="middle">카운터 기준값 · 마지막 확인 순번</text>
+<path class="thin" d="M950 472 L1000 472 L1000 255 L1016 255" marker-end="url(#a)" style="stroke-dasharray:6 5"/>
+<text class="xs" x="1005" y="380">공개키 등록</text>
+
+<text class="t" x="30" y="680">용도 정리</text>
+<text class="s" x="30" y="716">· 영상 기밀성: 서버 공개키(봉투 암호화) — TPM과 무관하게 보드가 풀 수 없음</text>
+<text class="s" x="30" y="748">· 위변조·삭제 탐지: 해시 사슬 + 앵커 서명 키(TPM)</text>
+<text class="s" x="30" y="780">· 되돌리기 탐지: NV 단조 카운터(TPM)</text>
+<text class="s" x="30" y="812">· 가짜 장치 차단: EK 인증서 사슬 + AK 상주 증명(8월 실증) — 시험대는 서명 공개키를 직접 등록(단순화)</text>
+</svg></body></html>

@@ -1,0 +1,85 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css"></head><body>
+<svg width="1400" height="1000" viewBox="0 0 1400 1000" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+</defs>
+<rect class="board" x="330" y="30" width="1040" height="610"/>
+<text class="t" x="350" y="62">버퍼 옵션 보드  →  시험대: Raspberry Pi 5</text>
+
+<g><rect class="ok" x="30" y="90" width="230" height="150" rx="10"/>
+<text class="t" x="145" y="130" text-anchor="middle">네트워크 카메라</text>
+<text class="s" x="145" y="160" text-anchor="middle">Raspberry Pi 4 + NoIR V2</text>
+<text class="s" x="145" y="185" text-anchor="middle">cam-rtsp (H.264 RTSP)</text>
+<text class="xs" x="145" y="212" text-anchor="middle">1080p 25fps 4 Mbps</text></g>
+
+<g><rect class="part" x="370" y="90" width="250" height="150" rx="10"/>
+<text class="t" x="495" y="130" text-anchor="middle">카메라 대응 클라이언트</text>
+<text class="s" x="495" y="162" text-anchor="middle">bb-recorder (ffmpeg)</text>
+<text class="xs" x="495" y="188" text-anchor="middle">재압축 없이 4초 조각</text>
+<text class="xs" x="495" y="212" text-anchor="middle">RAM(/run/bb/stage)</text></g>
+
+<g><rect class="part" x="720" y="90" width="270" height="150" rx="10"/>
+<text class="t" x="855" y="130" text-anchor="middle">암호화·저장소 제어</text>
+<text class="s" x="855" y="162" text-anchor="middle">bb-sealer (Python)</text>
+<text class="xs" x="855" y="188" text-anchor="middle">AES-256-GCM + HPKE 봉투</text>
+<text class="xs" x="855" y="212" text-anchor="middle">해시 사슬 · 보관 규칙</text></g>
+
+<g><rect class="sub" x="1090" y="90" width="250" height="150" rx="10"/>
+<text class="t" x="1215" y="130" text-anchor="middle">내부저장소</text>
+<text class="s" x="1215" y="162" text-anchor="middle">eMMC → microSD 64GB</text>
+<text class="xs" x="1215" y="188" text-anchor="middle">SanDisk High Endurance</text>
+<text class="xs" x="1215" y="212" text-anchor="middle">/var/lib/bb/buf</text></g>
+
+<g><rect class="ok" x="1090" y="320" width="250" height="120" rx="10"/>
+<text class="t" x="1215" y="358" text-anchor="middle">TPM 2.0</text>
+<text class="s" x="1215" y="388" text-anchor="middle">Infineon SLB9672</text>
+<text class="xs" x="1215" y="414" text-anchor="middle">60초마다 서명 + 카운터</text></g>
+
+<g><rect class="no" x="370" y="420" width="250" height="150" rx="10"/>
+<text class="t" x="495" y="470" text-anchor="middle">UPS 데이터 수집</text>
+<text class="s" x="495" y="502" text-anchor="middle">미구현</text>
+<text class="xs" x="495" y="528" text-anchor="middle">UPS 인터페이스 협의 후</text></g>
+
+<g><rect class="part" x="720" y="420" width="270" height="150" rx="10"/>
+<text class="t" x="855" y="460" text-anchor="middle">내부망 대응 서버</text>
+<text class="s" x="855" y="492" text-anchor="middle">bb-live (실시간 RTSP)</text>
+<text class="s" x="855" y="518" text-anchor="middle">bbctl (밀린 영상 전달)</text>
+<text class="xs" x="855" y="544" text-anchor="middle">방화벽: 관제 서버만 허용</text></g>
+
+<g><rect class="sub" x="330" y="730" width="700" height="120" rx="10"/>
+<text class="t" x="680" y="776" text-anchor="middle">PoE UPS  →  시험대: 공유기(내부망) + USB-C 45W 전원</text>
+<text class="s" x="680" y="810" text-anchor="middle">PoE 급전·UPS 배터리는 시험대에 없음</text></g>
+
+<g><rect class="ok" x="1090" y="730" width="280" height="120" rx="10"/>
+<text class="t" x="1230" y="772" text-anchor="middle">관제 서버 (VMS 역할)</text>
+<text class="s" x="1230" y="804" text-anchor="middle">PC · bb_server</text>
+<text class="xs" x="1230" y="828" text-anchor="middle">검증·복호·확인 응답</text></g>
+
+<line class="lok" x1="264" y1="165" x2="366" y2="165" marker-start="url(#a)" marker-end="url(#a)"/>
+<text class="num" x="315" y="150" text-anchor="middle" style="fill:#3b6d11">①</text>
+<line class="lok" x1="620" y1="165" x2="716" y2="165" marker-end="url(#a)"/>
+<text class="num" x="668" y="150" text-anchor="middle" style="fill:#3b6d11">④</text>
+<line class="lpart" x1="994" y1="165" x2="1086" y2="165" marker-start="url(#a)" marker-end="url(#a)"/>
+<text class="num" x="1040" y="150" text-anchor="middle" style="fill:#a5650b">⑤</text>
+<path class="lpart" d="M495 244 L495 330 L790 330 L790 416" marker-start="url(#a)" marker-end="url(#a)"/>
+<text class="num" x="640" y="316" text-anchor="middle" style="fill:#a5650b">②</text>
+<line class="lok" x1="880" y1="420" x2="880" y2="244" marker-end="url(#a)"/>
+<text class="num" x="858" y="330" text-anchor="middle" style="fill:#3b6d11">⑧</text>
+<line class="lok" x1="930" y1="240" x2="930" y2="416" marker-end="url(#a)"/>
+<text class="num" x="955" y="330" text-anchor="middle" style="fill:#3b6d11">⑨</text>
+<path class="lok" d="M990 200 L1040 200 L1040 380 L1086 380" marker-start="url(#a)" marker-end="url(#a)"/>
+<line class="lno" x1="620" y1="495" x2="716" y2="495" marker-end="url(#a)"/>
+<text class="num" x="668" y="480" text-anchor="middle" style="fill:#8a8983">⑦</text>
+<line class="lpart" x1="855" y1="574" x2="855" y2="726" marker-start="url(#a)" marker-end="url(#a)"/>
+<text class="num" x="882" y="660" text-anchor="middle" style="fill:#a5650b">③</text>
+<path class="lno" d="M700 726 L700 690 L495 690 L495 574" marker-end="url(#a)"/>
+<text class="num" x="600" y="676" text-anchor="middle" style="fill:#8a8983">⑥</text>
+<line class="lok" x1="1030" y1="790" x2="1086" y2="790" marker-start="url(#a)" marker-end="url(#a)"/>
+
+<g transform="translate(30,900)">
+<rect class="ok" x="0" y="0" width="34" height="24" rx="4"/><text class="s" x="44" y="19">구현·검증 완료</text>
+<rect class="part" x="250" y="0" width="34" height="24" rx="4"/><text class="s" x="294" y="19">구현, 추가 시험 남음</text>
+<rect class="sub" x="540" y="0" width="34" height="24" rx="4"/><text class="s" x="584" y="19">시험대 대체물</text>
+<rect class="no" x="770" y="0" width="34" height="24" rx="4"/><text class="s" x="814" y="19">미구현</text>
+</g>
+</svg></body></html>

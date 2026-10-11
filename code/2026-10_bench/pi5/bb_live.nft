@@ -1,0 +1,12 @@
+#!/usr/sbin/nft -f
+# Live relay port 8554 is plaintext video: allow only the server PC and the board itself.
+# Server PC = 192.168.50.9 (lab Wi-Fi "asclab", DHCP from the ASUS router - update if it changes).
+table inet bb_live
+delete table inet bb_live
+table inet bb_live {
+    chain input {
+        type filter hook input priority 0; policy accept;
+        tcp dport 8554 ip saddr { 127.0.0.1, 192.168.50.9 } accept
+        tcp dport 8554 drop
+    }
+}

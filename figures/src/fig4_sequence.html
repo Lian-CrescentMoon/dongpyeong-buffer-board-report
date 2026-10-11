@@ -1,0 +1,43 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css">
+<style>.ll{stroke:#9a9890;stroke-width:1.6;stroke-dasharray:6 6}.m{stroke:#222;stroke-width:2.2;fill:none}.md{stroke:#3b6d11;stroke-width:2.2;fill:none}.mt{stroke:#534ab7;stroke-width:2.2;fill:none}.ms{stroke:#185fa5;stroke-width:2.2;fill:none}.note{fill:#f4f3ee;stroke:#bdbbb3;stroke-width:1.2}</style></head><body>
+<svg width="1400" height="1040" viewBox="0 0 1400 1040" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<!-- lifelines x: cam 110, rec 330, seal 560, tpm 790, sd 1010, srv 1260 -->
+<g>
+<rect class="box" x="20" y="20" width="180" height="70" rx="8"/><text class="t" x="110" y="52" text-anchor="middle">카메라</text><text class="xs" x="110" y="76" text-anchor="middle">Pi 4 · cam-rtsp</text>
+<rect class="box" x="240" y="20" width="180" height="70" rx="8"/><text class="t" x="330" y="52" text-anchor="middle">수신</text><text class="xs" x="330" y="76" text-anchor="middle">bb-recorder</text>
+<rect class="box" x="470" y="20" width="180" height="70" rx="8"/><text class="t" x="560" y="52" text-anchor="middle">암호화·저장 제어</text><text class="xs" x="560" y="76" text-anchor="middle">bb-sealer</text>
+<rect class="box" x="700" y="20" width="180" height="70" rx="8"/><text class="t" x="790" y="52" text-anchor="middle">TPM</text><text class="xs" x="790" y="76" text-anchor="middle">SLB9672</text>
+<rect class="box" x="920" y="20" width="180" height="70" rx="8"/><text class="t" x="1010" y="52" text-anchor="middle">저장소</text><text class="xs" x="1010" y="76" text-anchor="middle">SD (eMMC 자리)</text>
+<rect class="box" x="1170" y="20" width="180" height="70" rx="8"/><text class="t" x="1260" y="52" text-anchor="middle">관제 서버</text><text class="xs" x="1260" y="76" text-anchor="middle">PC · bb_server</text>
+</g>
+<line class="ll" x1="110" y1="90" x2="110" y2="1010"/><line class="ll" x1="330" y1="90" x2="330" y2="1010"/><line class="ll" x1="560" y1="90" x2="560" y2="1010"/>
+<line class="ll" x1="790" y1="90" x2="790" y2="1010"/><line class="ll" x1="1010" y1="90" x2="1010" y2="1010"/><line class="ll" x1="1260" y1="90" x2="1260" y2="1010"/>
+
+<line class="md" x1="110" y1="140" x2="326" y2="140" marker-end="url(#a)"/><text class="s" x="120" y="130">1. H.264 RTSP 스트림 (상시)</text>
+<line class="md" x1="330" y1="200" x2="556" y2="200" marker-end="url(#a)"/><text class="s" x="340" y="190">2. 4초 조각 .ts (RAM에만)</text>
+<rect class="note" x="575" y="225" width="400" height="74" rx="6"/>
+<text class="xs" x="585" y="250">3. 조각마다 새 데이터키 → AES-256-GCM 암호화</text>
+<text class="xs" x="585" y="272">데이터키는 서버 공개키로 HPKE 봉투, 앞 조각 해시 연결</text>
+<text class="xs" x="585" y="292">(보드에는 복호화 키 없음)</text>
+<line class="md" x1="560" y1="330" x2="1006" y2="330" marker-end="url(#a)"/><text class="s" x="580" y="320">4. 레코드 원자적 기록 (임시파일→fsync→이름 바꾸기)</text>
+<text class="xs" x="575" y="360">5. 기록이 끝난 뒤에 RAM 평문 조각 삭제</text>
+
+<rect class="note" x="20" y="392" width="1360" height="34" rx="6"/><text class="s" x="30" y="415">60초마다 (TPM 앵커)</text>
+<line class="mt" x1="560" y1="460" x2="786" y2="460" marker-end="url(#a)"/><text class="s" x="575" y="450">6. NV 카운터 +1, 사슬 끝 서명 요청</text>
+<line class="mt" x1="790" y1="500" x2="564" y2="500" marker-end="url(#a)"/><text class="s" x="600" y="525">7. 카운터 값 + ECDSA 서명</text>
+<line class="md" x1="560" y1="560" x2="1006" y2="560" marker-end="url(#a)"/><text class="s" x="580" y="550">8. 앵커 파일 기록</text>
+
+<rect class="note" x="20" y="592" width="1360" height="34" rx="6"/><text class="s" x="30" y="615">5초마다 (관제 서버가 가져감 · 시험대 방식)</text>
+<line class="ms" x1="1260" y1="660" x2="1014" y2="660" marker-end="url(#a)"/><text class="s" x="1030" y="650">9. 새 레코드·앵커 목록 요청</text>
+<line class="ms" x1="1010" y1="710" x2="1256" y2="710" marker-end="url(#a)"/><text class="s" x="1030" y="700">10. 레코드·앵커 전송</text>
+<rect class="note" x="1030" y="730" width="350" height="120" rx="6"/>
+<text class="xs" x="1040" y="755">11. 서버 검사</text>
+<text class="xs" x="1040" y="777">· 순번 연속 · 앞 조각 해시 일치</text>
+<text class="xs" x="1040" y="799">· 복호(인증 태그) · TPM 서명(등록 키)</text>
+<text class="xs" x="1040" y="821">· 카운터가 이전보다 큰지</text>
+<text class="xs" x="1040" y="843">하나라도 틀리면 정지·경보</text>
+<line class="ms" x1="1260" y1="890" x2="564" y2="890" marker-end="url(#a)"/><text class="s" x="760" y="880">12. 확인 응답(ack): 마지막으로 검증한 앵커까지</text>
+<line class="md" x1="560" y1="960" x2="1006" y2="960" marker-end="url(#a)"/><text class="s" x="575" y="950">13. 확인됐고 5분 지난 레코드만 삭제</text>
+<text class="xs" x="575" y="990">확인 안 된 레코드는 망이 끊겨 있는 동안 계속 보관</text>
+</svg></body></html>

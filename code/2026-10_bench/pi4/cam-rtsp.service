@@ -1,0 +1,14 @@
+[Unit]
+Description=Bench network camera (H.264 RTSP on the camera network only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=asclab
+Environment=CAM_BITRATE=4000000 CAM_FPS=25 CAM_GOP=25 CAM_BIND=10.42.0.152 CAM_PORT=8554
+ExecStart=/usr/bin/python3 /home/asclab/cam/rtsp_cam.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,62 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css"></head><body>
+<svg width="1400" height="720" viewBox="0 0 1400 720" xmlns="http://www.w3.org/2000/svg">
+<rect class="grp" x="20" y="60" width="560" height="430" rx="14"/>
+<text class="s" x="40" y="92">카메라망 10.42.0.0/24 (보드 전용 선)</text>
+<rect class="grp" x="880" y="60" width="500" height="430" rx="14"/>
+<text class="s" x="900" y="92">내부망(대체) 192.168.50.0/24</text>
+
+<rect class="box" x="50" y="130" width="200" height="90" rx="10"/>
+<text class="t" x="150" y="168" text-anchor="middle">카메라 모듈</text>
+<text class="xs" x="150" y="196" text-anchor="middle">NoIR V2 (Sony IMX219)</text>
+
+<rect class="box" x="50" y="300" width="230" height="150" rx="10"/>
+<text class="t" x="165" y="340" text-anchor="middle">Raspberry Pi 4</text>
+<text class="s" x="165" y="368" text-anchor="middle">카메라 역할</text>
+<text class="xs" x="165" y="396" text-anchor="middle">eth0 10.42.0.152</text>
+<text class="xs" x="165" y="420" text-anchor="middle">(Pi 5가 고정 배정)</text>
+
+<rect class="box" x="360" y="320" width="190" height="110" rx="10"/>
+<text class="t" x="455" y="360" text-anchor="middle">USB 랜카드</text>
+<text class="xs" x="455" y="388" text-anchor="middle">ipTIME U1G (RTL8153)</text>
+<text class="xs" x="455" y="412" text-anchor="middle">eth1 10.42.0.1 · DHCP</text>
+
+<rect class="box" x="610" y="270" width="240" height="210" rx="10" style="stroke-width:3"/>
+<text class="t" x="730" y="310" text-anchor="middle">Raspberry Pi 5</text>
+<text class="s" x="730" y="338" text-anchor="middle">버퍼 보드 역할</text>
+<text class="xs" x="730" y="366" text-anchor="middle">eth0 192.168.50.4 (서버 경로)</text>
+<text class="xs" x="730" y="390" text-anchor="middle">wlan0 192.168.50.5 (관리)</text>
+<text class="xs" x="730" y="414" text-anchor="middle">microSD 64GB · 쿨러</text>
+<text class="xs" x="730" y="438" text-anchor="middle">8GB RAM · OS Lite 64-bit</text>
+
+<rect class="box" x="620" y="560" width="220" height="100" rx="10"/>
+<text class="t" x="730" y="598" text-anchor="middle">TPM 모듈</text>
+<text class="xs" x="730" y="626" text-anchor="middle">LetsTrust SLB9672</text>
+
+<rect class="box" x="900" y="560" width="200" height="100" rx="10"/>
+<text class="t" x="1000" y="598" text-anchor="middle">RTC 전지</text>
+<text class="xs" x="1000" y="626" text-anchor="middle">CR2032 (충전 끔)</text>
+
+<rect class="box" x="610" y="110" width="240" height="80" rx="10"/>
+<text class="t" x="730" y="145" text-anchor="middle">전원</text>
+<text class="xs" x="730" y="172" text-anchor="middle">USB-C PD 45W 어댑터</text>
+
+<rect class="box" x="930" y="150" width="200" height="110" rx="10"/>
+<text class="t" x="1030" y="192" text-anchor="middle">공유기</text>
+<text class="xs" x="1030" y="220" text-anchor="middle">192.168.50.1</text>
+<text class="xs" x="1030" y="242" text-anchor="middle">(PoE UPS 자리)</text>
+
+<rect class="box" x="1170" y="320" width="190" height="130" rx="10"/>
+<text class="t" x="1265" y="360" text-anchor="middle">PC</text>
+<text class="s" x="1265" y="388" text-anchor="middle">관제 서버 역할</text>
+<text class="xs" x="1265" y="414" text-anchor="middle">192.168.50.9 (Wi-Fi)</text>
+
+<line class="thin" x1="150" y1="220" x2="150" y2="300"/><text class="xs" x="160" y="266">CSI 리본(15핀)</text>
+<line class="thin" x1="280" y1="375" x2="360" y2="375" style="stroke-width:3.5"/><text class="xs" x="286" y="365">랜선 1Gb/s</text>
+<line class="thin" x1="550" y1="375" x2="610" y2="375"/><text class="xs" x="556" y="365">USB 3</text>
+<path class="thin" d="M850 330 L990 330 L990 260" style="stroke-width:3.5"/><text class="xs" x="862" y="318">랜선 1Gb/s</text>
+<path class="thin" d="M850 450 L1110 450 L1110 260" style="stroke-dasharray:7 6"/><text class="xs" x="1100" y="430" text-anchor="end">Wi-Fi (관리)</text>
+<path class="thin" d="M1130 205 L1265 205 L1265 320" style="stroke-dasharray:7 6"/><text class="xs" x="1150" y="195">Wi-Fi</text>
+<line class="thin" x1="730" y1="480" x2="730" y2="560"/><text class="xs" x="720" y="540" text-anchor="end">SPI (GPIO 17~26, 점퍼선)</text>
+<path class="thin" d="M800 480 L800 515 L1000 515 L1000 560"/><text class="xs" x="1010" y="540">J5 단자</text>
+<line class="thin" x1="730" y1="190" x2="730" y2="270"/>
+</svg></body></html>

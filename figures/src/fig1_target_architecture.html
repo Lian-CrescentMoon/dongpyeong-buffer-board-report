@@ -1,0 +1,64 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css"></head><body>
+<svg width="1400" height="880" viewBox="0 0 1400 880" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2251c9"/></marker>
+ <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d22b2b"/></marker>
+</defs>
+<rect class="board" x="330" y="30" width="1040" height="610"/>
+<text class="t" x="1350" y="575" text-anchor="end">PoE UPS 내장형</text>
+<text class="t" x="1350" y="605" text-anchor="end">영상데이터 버퍼 옵션 보드</text>
+
+<rect class="box" x="40" y="80" width="200" height="150"/>
+<text class="t" x="140" y="148" text-anchor="middle">네트워크</text><text class="t" x="140" y="178" text-anchor="middle">카메라</text>
+
+<rect class="box" x="380" y="70" width="220" height="150"/>
+<text class="t" x="490" y="138" text-anchor="middle">카메라 대응</text><text class="t" x="490" y="168" text-anchor="middle">클라이언트</text>
+
+<rect class="box" x="720" y="70" width="250" height="150"/>
+<text class="t" x="845" y="122" text-anchor="middle">암복호화 및</text><text class="t" x="845" y="152" text-anchor="middle">내부저장소</text><text class="t" x="845" y="182" text-anchor="middle">제어모듈</text>
+
+<rect class="box" x="1090" y="70" width="240" height="150"/>
+<text class="t" x="1210" y="138" text-anchor="middle">내부저장소</text><text class="t" x="1210" y="168" text-anchor="middle">(eMMC)</text>
+
+<rect class="box" x="380" y="390" width="220" height="150"/>
+<text class="t" x="490" y="440" text-anchor="middle">PoE UPS</text><text class="t" x="490" y="470" text-anchor="middle">데이터</text><text class="t" x="490" y="500" text-anchor="middle">수집 모듈</text>
+
+<rect class="box" x="720" y="390" width="250" height="150"/>
+<text class="t" x="845" y="458" text-anchor="middle">내부망 대응</text><text class="t" x="845" y="488" text-anchor="middle">서버</text>
+
+<rect class="box" x="330" y="720" width="1040" height="130"/>
+<text class="t" x="850" y="793" text-anchor="middle">PoE UPS</text>
+
+<!-- ① camera <-> client -->
+<line class="blue" x1="244" y1="155" x2="376" y2="155" marker-start="url(#ab)" marker-end="url(#ab)"/>
+<text class="num" x="310" y="140" text-anchor="middle" fill="#2251c9" style="fill:#2251c9">①</text>
+<!-- ④ client -> crypto -->
+<line class="red" x1="600" y1="140" x2="716" y2="140" marker-end="url(#ar)"/>
+<circle cx="600" cy="140" r="5" fill="#d22b2b"/>
+<text class="num" x="658" y="125" text-anchor="middle" style="fill:#d22b2b">④</text>
+<!-- ⑤ crypto <-> eMMC -->
+<line class="blue" x1="974" y1="145" x2="1086" y2="145" marker-start="url(#ab)" marker-end="url(#ab)"/>
+<text class="num" x="1030" y="130" text-anchor="middle" style="fill:#2251c9">⑤</text>
+<!-- ② client <-> server -->
+<path class="blue" d="M490 224 L490 320 L790 320 L790 386" marker-start="url(#ab)" marker-end="url(#ab)"/>
+<text class="num" x="640" y="306" text-anchor="middle" style="fill:#2251c9">②</text>
+<!-- ⑧ server -> crypto -->
+<line class="red" x1="860" y1="390" x2="860" y2="224" marker-end="url(#ar)"/>
+<text class="num" x="836" y="300" text-anchor="middle" style="fill:#d22b2b">⑧</text>
+<!-- ⑨ crypto -> server -->
+<line class="red" x1="900" y1="220" x2="900" y2="386" marker-end="url(#ar)"/>
+<text class="num" x="926" y="300" text-anchor="middle" style="fill:#d22b2b">⑨</text>
+<!-- ⑦ collector -> server -->
+<line class="red" x1="600" y1="465" x2="716" y2="465" marker-end="url(#ar)"/>
+<text class="num" x="658" y="450" text-anchor="middle" style="fill:#d22b2b">⑦</text>
+<!-- ③ server <-> UPS -->
+<line class="blue" x1="845" y1="544" x2="845" y2="716" marker-start="url(#ab)" marker-end="url(#ab)"/>
+<text class="num" x="880" y="672" text-anchor="middle" style="fill:#2251c9">③</text>
+<!-- ⑥ UPS -> collector -->
+<path class="red" d="M845 690 L490 690 L490 544" marker-end="url(#ar)"/>
+<circle cx="845" cy="690" r="5" fill="#d22b2b"/>
+<text class="num" x="660" y="676" text-anchor="middle" style="fill:#d22b2b">⑥</text>
+
+<line x1="40" y1="300" x2="80" y2="300" class="blue"/><text class="s" x="90" y="306">양방향</text>
+<line x1="40" y1="335" x2="80" y2="335" class="red" marker-end="url(#ar)"/><text class="s" x="90" y="341">한 방향</text>
+</svg></body></html>

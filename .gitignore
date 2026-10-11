@@ -1,0 +1,6 @@
+__pycache__/
+*.img
+*.img.xz
+*.raw.private
+server_sk.raw
+work/

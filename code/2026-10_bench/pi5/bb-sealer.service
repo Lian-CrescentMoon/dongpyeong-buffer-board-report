@@ -1,0 +1,15 @@
+[Unit]
+Description=Bench buffer board - sealer (encrypt, hash chain, TPM anchor, retention)
+After=bb-recorder.service
+
+[Service]
+User=asclab
+EnvironmentFile=/etc/bb/bb.env
+WorkingDirectory=/home/asclab/bb
+ExecStart=/usr/bin/python3 /home/asclab/bb/bb_sealer.py
+Restart=always
+RestartSec=2
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

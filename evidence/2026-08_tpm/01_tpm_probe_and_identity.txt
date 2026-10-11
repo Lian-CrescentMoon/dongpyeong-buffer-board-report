@@ -1,0 +1,119 @@
+# 2026-08-14~15 Raspberry Pi 4 + LetsTrust TPM(SLB9672) 실험 출력
+# 내용: TPM 인식(커널), 칩 정보(IFX SLB9 672, FW 0xF0019), 자체 시험, PCR 0/1/7 = 0
+# 실험 당시 터미널의 명령과 출력을 그대로 옮김(PC 쪽 로컬 경로만 줄임). 시각은 UTC.
+
+===== 2026-08-14T17:22:14.927Z
+$ cat > /tmp/pi-tpm-verify.sh <<'EOF'
+echo "=== /dev nodes ==="
+ls -l /dev/tpm* 2>/dev/null || echo "MISSING: no /dev/tpm*"
+echo
+echo "=== kernel probe ==="
+sudo dmesg | grep -i -E "tpm|spi0" | tail -15
+echo
+echo "=== modules ==="
+lsmod | grep -i tpm || echo "no tpm modules loaded"
+echo
+echo "=== sysfs ==="
+ls /sys/class/tpm/ 2>/dev/null || echo "no /sys/class/tpm"
+cat /sys/class/tpm/tpm0/tpm_version_major 2>/dev/null && echo "  <- TPM major version"
+echo
+echo "=== spidev nodes (spidev0.1 should be gone) ==="
+ls -l /dev/spidev* 2>/dev/null || echo "none"
+EOF
+ssh -o BatchMode=yes -o ConnectTimeout=10 pi4 'bash -s' < /tmp/pi-tpm-verify.sh
+=== /dev nodes ===
+crw-rw---- 1 tss root  10,   224 Aug 15 02:19 /dev/tpm0
+crw-rw---- 1 tss tss  236, 65536 Aug 15 02:19 /dev/tpmrm0
+
+=== kernel probe ===
+[    2.809841] systemd[1]: systemd 257.13-1~deb13u1 running in system mode (+PAM +AUDIT +SELINUX +APPARMOR +IMA +IPE +SMACK +SECCOMP +GCRYPT -GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +IPTC +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF -XKBCOMMON -UTMP +SYSVINIT +LIBARCHIVE)
+[    4.264401] systemd[1]: systemd-pcrextend.socket - TPM PCR Measurements skipped, unmet condition check ConditionSecurity=measured-uki
+[    4.264444] systemd[1]: systemd-pcrlock.socket - Make TPM PCR Policy skipped, unmet condition check ConditionSecurity=measured-uki
+[    4.351353] systemd[1]: systemd-pcrmachine.service - TPM PCR Machine ID Measurement skipped, unmet condition check ConditionSecurity=measured-uki
+[    4.359408] systemd[1]: systemd-tpm2-setup-early.service - Early TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-uki
+[    4.534080] systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-uki
+[    6.268374] tpm_tis_spi spi0.1: 2.0 TPM (device-id 0x1D, rev-id 54)
+[    6.270349] tpm tpm0: A TPM error (256) occurred attempting the self test
+[    6.270372] tpm tpm0: starting up the TPM manually
+
+=== modules ===
+tpm_tis_spi            12288  0
+tpm_tis_core           28672  1 tpm_tis_spi
+tpm                    86016  2 tpm_tis_core,tpm_tis_spi
+
+=== sysfs ===
+tpm0
+2
+  <- TPM major version
+
+=== spidev nodes (spidev0.1 should be gone) ===
+crw-rw---- 1 root spi 153, 0 Aug 15 02:19 /dev/spidev0.0
+
+===== 2026-08-14T17:22:43.965Z
+$ cat > /tmp/pi-tpm-test.sh <<'EOF'
+export TPM2TOOLS_TCTI="device:/dev/tpmrm0"
+echo "=== 1. random number (proves command path) ==="
+tpm2_getrandom --hex 16
+echo
+echo "=== 2. manufacturer / chip identity ==="
+tpm2_getcap properties-fixed | grep -A2 -E 'TPM2_PT_MANUFACTURER|TPM2_PT_VENDOR_STRING_[12]|TPM2_PT_FIRMWARE_VERSION_[12]'
+echo
+echo "=== 3. self test ==="
+tpm2_selftest && echo "selftest OK"
+echo
+echo "=== 4. PCR banks ==="
+tpm2_pcrread sha256:0,1,7 2>/dev/null || echo "pcrread failed"
+echo
+echo "=== 5. supported algorithms (key ones) ==="
+tpm2_getcap algorithms | grep -E "^(rsa|ecc|aes|sha256|sha384|ecdsa):" -A1 | grep -E "^(rsa|ecc|aes|sha256|sha384|ecdsa):" || true
+echo
+echo "=== 6. NV space free ==="
+tpm2_getcap properties-variable | grep -A1 -i "NV" | head -8
+EOF
+ssh -o BatchMode=yes pi4 'bash -s' < /tmp/pi-tpm-test.sh
+=== 1. random number (proves command path) ===
+578a34983bca93213600591b3302925f
+=== 2. manufacturer / chip identity ===
+TPM2_PT_MANUFACTURER:
+  raw: 0x49465800
+  value: "IFX"
+TPM2_PT_VENDOR_STRING_1:
+  raw: 0x534C4239
+  value: "SLB9"
+TPM2_PT_VENDOR_STRING_2:
+  raw: 0x36373200
+  value: "672"
+--
+TPM2_PT_FIRMWARE_VERSION_1:
+  raw: 0xF0019
+TPM2_PT_FIRMWARE_VERSION_2:
+  raw: 0x4D2000
+TPM2_PT_INPUT_BUFFER:
+
+=== 3. self test ===
+selftest OK
+
+=== 4. PCR banks ===
+  sha256:
+    0 : 0x0000000000000000000000000000000000000000000000000000000000000000
+    1 : 0x0000000000000000000000000000000000000000000000000000000000000000
+    7 : 0x0000000000000000000000000000000000000000000000000000000000000000
+
+=== 5. supported algorithms (key ones) ===
+rsa:
+aes:
+sha256:
+sha384:
+ecdsa:
+ecc:
+
+=== 6. NV space free ===
+  phEnableNV:                1
+  reserved1:                 0
+--
+TPM2_PT_HR_NV_INDEX: 0x3
+TPM2_PT_HR_LOADED: 0x0
+--
+TPM2_PT_NV_COUNTERS: 0x0
+TPM2_PT_NV_COUNTERS_AVAIL: 0xB
+

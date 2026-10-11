@@ -1,0 +1,110 @@
+# 2026-08-14~15 Raspberry Pi 4 + LetsTrust TPM(SLB9672) 실험 출력
+# 내용: 암호화 속도, TPM 앵커 비용, 앵커 주기별 점유율, 형식 오버헤드, 온도
+# 실험 당시 터미널의 명령과 출력을 그대로 옮김(PC 쪽 로컬 경로만 줄임). 시각은 UTC.
+
+
+  The wrapped data key can only be opened with the server's X25519
+  private key, which exists solely in the server KMS. On a real device
+  server_sk.raw is absent - it is here only because this one box is
+  simulating both ends.
+
+===== 2026-08-14T17:48:03.462Z
+$ cat > /tmp/pi-bench.sh <<'EOF'
+export PATH=/usr/sbin:/sbin:$PATH
+export TPM2TOOLS_TCTI="device:/dev/tpmrm0"
+cd ~/tpm-lab/03-envelope
+python3 - <<'PY'
+import os, time, hashlib, subprocess, statistics
+import cache_lib as cl
+from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PublicKey
+
+pk = X25519PublicKey.from_public_bytes(open("server_pk.raw","rb").read())
+tpm = cl.Tpm(".")
+
+print("=== per-segment encryption cost (2 s segments @ 8 Mbps = 2 MB) ===")
+sizes = [(2_000_000, "8 Mbps / 2 s"), (500_000, "2 Mbps / 2 s"), (8_000_000, "32 Mbps / 2 s")]
+for n, label in sizes:
+    data = os.urandom(n)
+    ts = []
+    for _ in range(5):
+        t0 = time.perf_counter()
+        cl.seal_segment(pk, "bench", 1, time.time_ns(), cl.GENESIS, data)
+        ts.append(time.perf_counter()-t0)
+    med = statistics.median(ts)
+    print(f"  {label:<16} {n/1e6:>5.1f} MB  ->  {med*1000:>6.1f} ms   "
+          f"{n/1e6/med:>6.1f} MB/s   headroom x{(n/1e6/med)/(n/2e6):.0f}")
+
+print()
+print("=== TPM anchor cost breakdown ===")
+def t(fn, n=5):
+    xs=[]
+    for _ in range(n):
+        t0=time.perf_counter(); fn(); xs.append(time.perf_counter()-t0)
+    return statistics.median(xs)*1000
+print(f"  nv increment + read : {t(lambda: tpm.counter()):>6.1f} ms")
+d = hashlib.sha256(b'x').digest()
+print(f"  ECDSA sign (P-256)  : {t(lambda: tpm.sign_digest(d)):>6.1f} ms")
+
+print()
+print("=== anchoring policy: cost as % of a 24/7 duty cycle ===")
+anchor_ms = t(lambda: tpm.counter()) + t(lambda: tpm.sign_digest(d))
+for every in (5, 30, 60, 300):
+    print(f"  anchor every {every:>4} s  ->  {anchor_ms/(every*1000)*100:>5.2f} % of wall clock")
+
+print()
+print("=== storage overhead of the envelope format ===")
+rec, _ = cl.seal_segment(pk, "bench", 1, time.time_ns(), cl.GENESIS, os.urandom(2_000_000))
+print(f"  2,000,000 B payload -> {len(rec):,} B record  (+{len(rec)-2_000_000} B = "
+      f"{(len(rec)-2_000_000)/2_000_000*100:.3f} %)")
+PY
+echo
+echo "=== CPU headroom check: encrypt a 60 s stream at 8 Mbps, measure load ==="
+/usr/bin/time -f "  wall %e s, cpu %P, maxrss %M KB" python3 - <<'PY' 2>&1 | tail -3
+import os, time
+import cache_lib as cl
+from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PublicKey
+pk = X25519PublicKey.from_public_bytes(open("server_pk.raw","rb").read())
+chain = cl.GENESIS
+for seq in range(1, 31):                    # 30 segments x 2 MB = 60 s of 8 Mbps
+    rec, chain = cl.seal_segment(pk, "bench", seq, time.time_ns(), chain, os.urandom(2_000_000))
+print("  encrypted 60 s of 8 Mbps video")
+PY
+echo
+echo "=== board thermal / throttle state after the run ==="
+vcgencmd measure_temp; vcgencmd get_throttled
+EOF
+ssh -o BatchMode=yes pi4 'bash -s' < /tmp/pi-bench.sh
+=== per-segment encryption cost (2 s segments @ 8 Mbps = 2 MB) ===
+  8 Mbps / 2 s       2.0 MB  ->    53.0 ms     37.7 MB/s   headroom x38
+  2 Mbps / 2 s       0.5 MB  ->    13.1 ms     38.0 MB/s   headroom x152
+  32 Mbps / 2 s      8.0 MB  ->   212.2 ms     37.7 MB/s   headroom x9
+
+=== TPM anchor cost breakdown ===
+  nv increment + read :  435.3 ms
+  ECDSA sign (P-256)  :  393.3 ms
+
+=== anchoring policy: cost as % of a 24/7 duty cycle ===
+  anchor every    5 s  ->  17.72 % of wall clock
+  anchor every   30 s  ->   2.95 % of wall clock
+  anchor every   60 s  ->   1.48 % of wall clock
+  anchor every  300 s  ->   0.30 % of wall clock
+
+=== storage overhead of the envelope format ===
+  2,000,000 B payload -> 2,000,374 B record  (+374 B = 0.019 %)
+
+=== CPU headroom check: encrypt a 60 s stream at 8 Mbps, measure load ===
+bash: line 50: /usr/bin/time: No such file or directory
+
+=== board thermal / throttle state after the run ===
+temp=44.8'C
+throttled=0x0
+
+===== 2026-08-14T17:51:11.813Z
+$ cd "<PC 작업폴더>" && SD="<공유폴더> 동기화/cctv-edge-cache" && mkdir -p "$SD/prototype" && cp hpke_min.py cache_lib.py device_cache.py server_verify.py make_server_key.py attacks.py "$SD/prototype/" && ls -1 "$SD/prototype/" && echo "---" && ssh -o BatchMode=yes pi4 'du -sh ~/tpm-lab/*; echo; echo "TPM still healthy:"; export TPM2TOOLS_TCTI="device:/dev/tpmrm0"; tpm2_getrandom --hex 8'
+attacks.py
+cache_lib.py
+device_cache.py
+hpke_min.py
+make_server_key.py
+server_verify.py
+---

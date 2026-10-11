@@ -1,0 +1,13 @@
+[Unit]
+Description=Bench buffer board - live relay for the internal network (RTSP /live)
+After=network-online.target bb-live-fw.service
+Wants=network-online.target bb-live-fw.service
+
+[Service]
+User=asclab
+ExecStart=/usr/bin/python3 /home/asclab/bb/bb_live.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
