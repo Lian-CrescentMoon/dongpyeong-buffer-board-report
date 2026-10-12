@@ -1,28 +1,20 @@
 {
   "version": "2026-10-12-v9",
-  "base_template": "user_modified_2026-10-12-v9.hwp (memos resolved, useless meta-disclaimers removed, 2 photos placed in Sections 2 and 5)",
-  "pages": 11,
-  "embedded_images": 5,
+  "base_template": "2026-10-12-v7.hwp (6.4 reverted to v7, user memos + 2 photos preserved)",
+  "pages": 12,
+  "embedded_images": 4,
   "files": {
-    "2026-10-12-v7.hwp": {
-      "bytes": 106496,
-      "sha256": "a5f5464df82f2265924c31b51f1588bfca22d31b65feb5e9ffb1b544e9225279"
-    },
-    "2026-10-12-v8.hwp": {
-      "bytes": 100352,
-      "sha256": "20093b7f9798fce3518579af9bb8fcf75414b1debd06da217014da1d6a85923d"
-    },
     "2026-10-12-v9.hwp": {
-      "bytes": 1481216,
-      "sha256": "d1a12ded626cbeafe2aa2e54259aea6263e5e43ef38f7aef7e73829f4c65375c"
+      "bytes": 1484288,
+      "sha256": "f56ffec6c9adc5c15b4d4e347b5e5a49b69c2868fcf6d67d35296093c38f8b66"
     },
     "2026-10-12-v9.pdf": {
-      "bytes": 395289,
-      "sha256": "21d0a20ed4e3981e60a5fe59014c4c1d113999236eeb0f0ef2557f637bbff737"
+      "bytes": 457759,
+      "sha256": "3dafe2243cd0b9893e6d51d8fe9a142bb8ea0da1a3917cdfdc7ff7232f359ee0"
     },
     "2026-10-12-v9.md": {
-      "bytes": 22220,
-      "sha256": "fbfc7f327e544e39c00774d691d111269feb5c9c3a6601dad55e1db811eb9f62"
+      "bytes": 25230,
+      "sha256": "b093e40e46a86266a6f257db214164af6f4170c47b59e37333d7879cd5640cbd"
     }
   }
 }
