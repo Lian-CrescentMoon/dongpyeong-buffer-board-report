@@ -1,0 +1,66 @@
+{
+  "pages": 7,
+  "source_units": 161,
+  "missing": {
+    "hwp": [],
+    "pdf": []
+  },
+  "page_checks": [
+    {
+      "page": 1,
+      "images": 0,
+      "outside_page": [],
+      "headers": [
+        "동평기술 · 영상 버퍼 보드 개발 검토　|　2026-10-12　|　1 / 7"
+      ]
+    },
+    {
+      "page": 2,
+      "images": 1,
+      "outside_page": [],
+      "headers": [
+        "동평기술 · 영상 버퍼 보드 개발 검토　|　2026-10-12　|　2 / 7"
+      ]
+    },
+    {
+      "page": 3,
+      "images": 1,
+      "outside_page": [],
+      "headers": [
+        "동평기술 · 영상 버퍼 보드 개발 검토　|　2026-10-12　|　3 / 7"
+      ]
+    },
+    {
+      "page": 4,
+      "images": 0,
+      "outside_page": [],
+      "headers": [
+        "동평기술 · 영상 버퍼 보드 개발 검토　|　2026-10-12　|　4 / 7"
+      ]
+    },
+    {
+      "page": 5,
+      "images": 0,
+      "outside_page": [],
+      "headers": [
+        "동평기술 · 영상 버퍼 보드 개발 검토　|　2026-10-12　|　5 / 7"
+      ]
+    },
+    {
+      "page": 6,
+      "images": 0,
+      "outside_page": [],
+      "headers": [
+        "동평기술 · 영상 버퍼 보드 개발 검토　|　2026-10-12　|　6 / 7"
+      ]
+    },
+    {
+      "page": 7,
+      "images": 0,
+      "outside_page": [],
+      "headers": [
+        "동평기술 · 영상 버퍼 보드 개발 검토　|　2026-10-12　|　7 / 7"
+      ]
+    }
+  ]
+}
