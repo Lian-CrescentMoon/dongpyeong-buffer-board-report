@@ -1,0 +1,7 @@
+Source: original work/oct_outputs.txt. Only selected output lines; no new experiment.
+
+Original terminal capture line 3535:
+19:02:04 verified 29 record(s) 60.0 MB, 2 anchor(s) in 5.1s | seq=35 anchored=31 acked=31 counter=19
+
+Original terminal capture line 3920:
+{"time": "2026-10-06 19:53:51", "dev": "asclab-pi-5", "seq": 814, "acked_seq": 807, "buffered_records": 76, "buffered_mb": 157.4, "unacked_records": 7, "last_anchor_seq": 807, "dropped_total": 0, "stage_files": 1, "free_gb": 54.1, "sealed_since_start": 814}

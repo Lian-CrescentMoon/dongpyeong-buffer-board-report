@@ -1,0 +1,142 @@
+Source: work/aug_chain.txt. Certificate commands and outputs only; preceding unrelated PC setup omitted.
+
+===== 2026-08-14T17:30:32.736Z
+$ cat > /tmp/pi-ek.sh <<'EOF'
+set -e
+export TPM2TOOLS_TCTI="device:/dev/tpmrm0"
+mkdir -p ~/tpm-lab/01-identity && cd ~/tpm-lab/01-identity
+
+echo "=== NV indices present ==="
+tpm2_getcap handles-nv-index
+
+echo
+echo "=== read EK certificates from NV ==="
+for idx in 0x1c00002 0x1c0000a; do
+  if tpm2_nvreadpublic "$idx" >/dev/null 2>&1; then
+    sz=$(tpm2_nvreadpublic "$idx" | grep -i size | head -1 | awk '{print $2}')
+    tpm2_nvread "$idx" -o "ek_${idx}.der" 2>/dev/null && echo "read $idx -> ek_${idx}.der ($(stat -c%s ek_${idx}.der) bytes)"
+  else
+    echo "$idx not present"
+  fi
+done
+
+echo
+echo "=== certificate details ==="
+for f in ek_*.der; do
+  [ -e "$f" ] || continue
+  echo "--- $f ---"
+  openssl x509 -inform DER -in "$f" -noout -subject -issuer -serial -dates 2>/dev/null || echo "(parse failed)"
+  echo "  key:"
+  openssl x509 -inform DER -in "$f" -noout -text 2>/dev/null | grep -E "Public Key Algorithm|Public-Key:|NIST CURVE" | sed 's/^/    /'
+  echo "  issuer URL (AIA):"
+  openssl x509 -inform DER -in "$f" -noout -text 2>/dev/null | grep -A1 "Authority Information Access" | grep -i "URI" | sed 's/^/    /'
+  echo "  TPM SAN (manufacturer/model/firmware):"
+  openssl x509 -inform DER -in "$f" -noout -text 2>/dev/null | grep -A3 "Subject Alternative Name" | tail -3 | sed 's/^/    /'
+done
+EOF
+ssh -o BatchMode=yes pi4 'bash -s' < /tmp/pi-ek.sh
+=== NV indices present ===
+- 0x1C00002
+- 0x1C0000A
+- 0x1C00016
+
+=== read EK certificates from NV ===
+read 0x1c00002 -> ek_0x1c00002.der (1429 bytes)
+read 0x1c0000a -> ek_0x1c0000a.der (844 bytes)
+
+=== certificate details ===
+--- ek_0x1c00002.der ---
+subject=
+issuer=C=DE, O=Infineon Technologies AG, OU=OPTIGA(TM), CN=Infineon OPTIGA(TM) TPM 2.0 RSA CA 064
+serial=474EFEB6
+notBefore=Jan  1 18:38:15 2026 GMT
+notAfter=Jan  1 18:38:15 2041 GMT
+  key:
+                Public Key Algorithm: rsaEncryption
+                    Public-Key: (2048 bit)
+  issuer URL (AIA):
+                    CA Issuers - URI:https://pki.infineon.com/OptigaRsaMfrCA064/OptigaRsaMfrCA064.crt
+  TPM SAN (manufacturer/model/firmware):
+                    DirName:/tcg-at-tpmManufacturer=id:49465800/tcg-at-tpmModel=SLB 9672 TPM2.0/tcg-at-tpmVersion=id:0F17
+                X509v3 Basic Constraints: critical
+                    CA:FALSE
+--- ek_0x1c0000a.der ---
+subject=
+issuer=C=DE, O=Infineon Technologies AG, OU=OPTIGA(TM), CN=Infineon OPTIGA(TM) TPM 2.0 ECC CA 064
+serial=0AFC90B8
+notBefore=Jan  1 18:36:22 2026 GMT
+notAfter=Jan  1 18:36:22 2041 GMT
+  key:
+                Public Key Algorithm: id-ecPublicKey
+                    Public-Key: (256 bit)
+                    NIST CURVE: P-256
+  issuer URL (AIA):
+                    CA Issuers - URI:https://pki.infineon.com/OptigaEccMfrCA064/OptigaEccMfrCA064.crt
+  TPM SAN (manufacturer/model/firmware):
+                    DirName:/tcg-at-tpmManufacturer=id:49465800/tcg-at-tpmModel=SLB 9672 TPM2.0/tcg-at-tpmVersion=id:0F17
+                X509v3 Basic Constraints: critical
+                    CA:FALSE
+
+===== 2026-08-14T17:31:08.733Z
+$ cat > /tmp/pi-ekchain.sh <<'EOF'
+set -e
+cd ~/tpm-lab/01-identity
+
+fetch_chain () {
+  local leaf_der="$1" tag="$2"
+  echo "=========== $tag ==========="
+  openssl x509 -inform DER -in "$leaf_der" -out "${tag}_leaf.pem"
+
+  local url cur="${tag}_leaf.pem" i=0
+  while :; do
+    url=$(openssl x509 -in "$cur" -noout -text | grep -A1 "Authority Information Access" | grep -oP 'URI:\K\S+' | head -1 || true)
+    [ -z "$url" ] && { echo "  no further AIA URL -> chain head reached"; break; }
+    i=$((i+1))
+    local out="${tag}_ca${i}"
+    echo "  [$i] fetching $url"
+    curl -fsS "$url" -o "${out}.crt" || { echo "  download failed"; break; }
+    if openssl x509 -inform DER -in "${out}.crt" -out "${out}.pem" 2>/dev/null; then :; else cp "${out}.crt" "${out}.pem"; fi
+    echo "      subject: $(openssl x509 -in "${out}.pem" -noout -subject | sed 's/subject=//')"
+    local sub iss
+    sub=$(openssl x509 -in "${out}.pem" -noout -subject)
+    iss=$(openssl x509 -in "${out}.pem" -noout -issuer | sed 's/issuer=/subject=/')
+    [ "$sub" = "$iss" ] && { echo "      ^ self-signed ROOT"; break; }
+    cur="${out}.pem"
+    [ $i -ge 5 ] && break
+  done
+
+  local root="${tag}_ca${i}.pem"
+  cat ${tag}_ca*.pem > "${tag}_bundle.pem" 2>/dev/null || true
+  echo "  --- verify ---"
+  if [ $i -ge 2 ]; then
+    openssl verify -CAfile "$root" -untrusted "${tag}_ca1.pem" -purpose any "${tag}_leaf.pem" \
+      || openssl verify -CAfile "$root" -untrusted "${tag}_ca1.pem" -no_check_time -purpose any "${tag}_leaf.pem"
+  else
+    openssl verify -CAfile "$root" -purpose any "${tag}_leaf.pem" \
+      || openssl verify -CAfile "$root" -no_check_time -purpose any "${tag}_leaf.pem"
+  fi
+  echo
+}
+
+fetch_chain ek_0x1c0000a.der ecc
+fetch_chain ek_0x1c00002.der rsa
+EOF
+ssh -o BatchMode=yes pi4 'bash -s' < /tmp/pi-ekchain.sh
+=========== ecc ===========
+  [1] fetching https://pki.infineon.com/OptigaEccMfrCA064/OptigaEccMfrCA064.crt
+      subject: C=DE, O=Infineon Technologies AG, OU=OPTIGA(TM), CN=Infineon OPTIGA(TM) TPM 2.0 ECC CA 064
+  [2] fetching http://pki.infineon.com/OptigaEccRootCA2/OptigaEccRootCA2.crt
+      subject: C=DE, O=Infineon Technologies AG, OU=OPTIGA(TM) Devices, CN=Infineon OPTIGA(TM) ECC Root CA 2
+      ^ self-signed ROOT
+  --- verify ---
+ecc_leaf.pem: OK
+
+=========== rsa ===========
+  [1] fetching https://pki.infineon.com/OptigaRsaMfrCA064/OptigaRsaMfrCA064.crt
+      subject: C=DE, O=Infineon Technologies AG, OU=OPTIGA(TM), CN=Infineon OPTIGA(TM) TPM 2.0 RSA CA 064
+  [2] fetching http://pki.infineon.com/OptigaRsaRootCA2/OptigaRsaRootCA2.crt
+      subject: C=DE, O=Infineon Technologies AG, OU=OPTIGA(TM) Devices, CN=Infineon OPTIGA(TM) RSA Root CA 2
+      ^ self-signed ROOT
+  --- verify ---
+rsa_leaf.pem: OK
+
