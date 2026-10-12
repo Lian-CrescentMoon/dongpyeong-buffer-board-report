@@ -13,8 +13,8 @@
 <text class="s" x="325" y="200">· 데이터키(DEK): 조각마다 새로 만든 256비트 난수</text>
 <text class="s" x="325" y="228">· enc + wrapped = DEK를 서버 공개키로 감싼 것</text>
 <text class="xs" x="345" y="252">HPKE (DHKEM X25519 · HKDF-SHA256 · AES-256-GCM)</text>
-<text class="s" x="325" y="280">· 보드는 DEK를 쓰고 바로 버림 → 서버 비밀키 없이는 못 품</text>
-<text class="s" x="325" y="306">· AAD = {dev, seq, ts_ns, prev}  → 위치·시각·장치 바꿔치기 차단</text>
+<text class="s" x="325" y="280">· DEK는 처리 중 RAM에 존재 · 서버 비밀키는 보드에 저장하지 않음</text>
+<text class="s" x="325" y="306">· AAD = {dev, seq, ts_ns, prev} → 메타데이터 변경 검출</text>
 
 <text class="t" x="30" y="380">(나) 해시 사슬</text>
 <rect class="f" x="30" y="400" width="170" height="70" rx="6"/><text class="s" x="115" y="442" text-anchor="middle">GENESIS (0×32)</text>
@@ -22,17 +22,17 @@
 <rect class="b" x="550" y="400" width="210" height="70" rx="6"/><text class="s" x="655" y="430" text-anchor="middle">레코드 2</text><text class="xs" x="655" y="454" text-anchor="middle">prev = H1</text>
 <rect class="b" x="830" y="400" width="210" height="70" rx="6"/><text class="s" x="935" y="430" text-anchor="middle">레코드 n</text><text class="xs" x="935" y="454" text-anchor="middle">prev = H(n-1)</text>
 <line class="thin" x1="200" y1="435" x2="266" y2="435" marker-end="url(#a)"/><line class="thin" x1="480" y1="435" x2="546" y2="435" marker-end="url(#a)"/><line class="thin" x1="760" y1="435" x2="826" y2="435" marker-end="url(#a)" style="stroke-dasharray:5 5"/>
-<text class="s" x="1070" y="430">Hn = SHA-256( H(n-1) ‖ 레코드 n )</text>
+<text class="s" x="1070" y="430">Hn = SHA-256( H(n-1) || 레코드 n )</text>
 <text class="xs" x="1070" y="456">중간 삭제·순서 바꿈 → 사슬 끊김</text>
 
-<text class="t" x="30" y="540">(다) 앵커 = 60초마다 TPM 서명   (anchor_000000123.json)</text>
+<text class="t" x="30" y="540">(다) 앵커 = 새 레코드가 있으면 약 60초 주기로 TPM 서명   (anchor_000000123.json)</text>
 <rect class="p" x="30" y="560" width="760" height="240" rx="8"/>
 <text class="s" x="50" y="595">payload (JSON)</text>
 <text class="xs" x="70" y="622">dev: 장치 이름 · upto_seq: 이 앵커가 덮는 마지막 순번</text>
 <text class="xs" x="70" y="646">chain: 그 순번까지의 사슬 끝 해시 Hn</text>
-<text class="xs" x="70" y="670">counter: TPM NV 단조 카운터 값 (줄어들 수 없음)</text>
+<text class="xs" x="70" y="670">counter: TPM NV 카운터 (인덱스 유지 시 증가)</text>
 <text class="xs" x="70" y="694">ts_ns: 서명 시각</text>
-<text class="xs" x="70" y="718">dropped_total: 공간 부족으로 버린 조각 수 · v: 형식 버전(2)</text>
+<text class="xs" x="70" y="718">dropped_total: 공간 부족으로 폐기한 조각 누계 · v: 형식 버전(2)</text>
 <text class="s" x="50" y="770">sig = ECDSA P-256( SHA-256(payload) )  — 서명 키는 TPM 밖으로 나오지 않음</text>
 <path class="thin" d="M935 470 L935 520 L800 600" marker-end="url(#a)" style="stroke-dasharray:5 5"/>
 <text class="xs" x="860" y="510">chain = Hn</text>
@@ -40,6 +40,6 @@
 <text class="s" x="850" y="635">서버 판정</text>
 <text class="xs" x="850" y="665">· 서명: 등록해 둔 보드 공개키로 검증</text>
 <text class="xs" x="850" y="690">· chain: 서버가 직접 계산한 사슬 끝과 같아야 함</text>
-<text class="xs" x="850" y="715">· counter: 마지막으로 받은 값보다 커야 함 (되돌리기 차단)</text>
-<text class="xs" x="850" y="740">· 통과한 순번까지만 확인 응답 → 보드가 삭제 가능</text>
+<text class="xs" x="850" y="715">· counter: 서버의 이전 기준값보다 큰지 비교</text>
+<text class="xs" x="850" y="740">· 검증한 앵커까지 ack → 저장 후 5분도 지나야 삭제</text>
 </svg></body></html>

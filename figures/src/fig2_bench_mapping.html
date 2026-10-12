@@ -33,7 +33,7 @@
 <g><rect class="ok" x="1090" y="320" width="250" height="120" rx="10"/>
 <text class="t" x="1215" y="358" text-anchor="middle">TPM 2.0</text>
 <text class="s" x="1215" y="388" text-anchor="middle">Infineon SLB9672</text>
-<text class="xs" x="1215" y="414" text-anchor="middle">60초마다 서명 + 카운터</text></g>
+<text class="xs" x="1215" y="414" text-anchor="middle">새 레코드: 약 60초 주기 서명</text></g>
 
 <g><rect class="no" x="370" y="420" width="250" height="150" rx="10"/>
 <text class="t" x="495" y="470" text-anchor="middle">UPS 데이터 수집</text>
@@ -43,8 +43,8 @@
 <g><rect class="part" x="720" y="420" width="270" height="150" rx="10"/>
 <text class="t" x="855" y="460" text-anchor="middle">내부망 대응 서버</text>
 <text class="s" x="855" y="492" text-anchor="middle">bb-live (실시간 RTSP)</text>
-<text class="s" x="855" y="518" text-anchor="middle">bbctl (밀린 영상 전달)</text>
-<text class="xs" x="855" y="544" text-anchor="middle">방화벽: 관제 서버만 허용</text></g>
+<text class="s" x="855" y="518" text-anchor="middle">bbctl (저장 영상 · SSH)</text>
+<text class="xs" x="855" y="544" text-anchor="middle">RTSP 8554: 관제 PC IP 허용</text></g>
 
 <g><rect class="sub" x="330" y="730" width="700" height="120" rx="10"/>
 <text class="t" x="680" y="776" text-anchor="middle">PoE UPS  →  시험대: 공유기(내부망) + USB-C 45W 전원</text>
@@ -61,8 +61,8 @@
 <text class="num" x="668" y="150" text-anchor="middle" style="fill:#3b6d11">④</text>
 <line class="lpart" x1="994" y1="165" x2="1086" y2="165" marker-start="url(#a)" marker-end="url(#a)"/>
 <text class="num" x="1040" y="150" text-anchor="middle" style="fill:#a5650b">⑤</text>
-<path class="lpart" d="M495 244 L495 330 L790 330 L790 416" marker-start="url(#a)" marker-end="url(#a)"/>
-<text class="num" x="640" y="316" text-anchor="middle" style="fill:#a5650b">②</text>
+<path class="lno" d="M495 244 L495 330 L790 330 L790 416"/>
+<text class="s" x="640" y="316" text-anchor="middle" style="fill:#777">② 스트림 미공유</text>
 <line class="lok" x1="880" y1="420" x2="880" y2="244" marker-end="url(#a)"/>
 <text class="num" x="858" y="330" text-anchor="middle" style="fill:#3b6d11">⑧</text>
 <line class="lok" x1="930" y1="240" x2="930" y2="416" marker-end="url(#a)"/>
@@ -76,8 +76,8 @@
 <text class="num" x="600" y="676" text-anchor="middle" style="fill:#8a8983">⑥</text>
 <line class="lok" x1="1030" y1="790" x2="1086" y2="790" marker-start="url(#a)" marker-end="url(#a)"/>
 
-<g transform="translate(30,900)">
-<rect class="ok" x="0" y="0" width="34" height="24" rx="4"/><text class="s" x="44" y="19">구현·검증 완료</text>
+<path class="lok" d="M145 244 L145 610 L716 610 L716 520" marker-end="url(#a)"/><text class="xs" x="170" y="596">bb-live는 카메라에 별도 접속</text><g transform="translate(30,900)">
+<rect class="ok" x="0" y="0" width="34" height="24" rx="4"/><text class="s" x="44" y="19">기능 확인</text>
 <rect class="part" x="250" y="0" width="34" height="24" rx="4"/><text class="s" x="294" y="19">구현, 추가 시험 남음</text>
 <rect class="sub" x="540" y="0" width="34" height="24" rx="4"/><text class="s" x="584" y="19">시험대 대체물</text>
 <rect class="no" x="770" y="0" width="34" height="24" rx="4"/><text class="s" x="814" y="19">미구현</text>

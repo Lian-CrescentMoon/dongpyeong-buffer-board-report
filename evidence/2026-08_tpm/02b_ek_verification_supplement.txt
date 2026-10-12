@@ -1,0 +1,74 @@
+# 8월 EK 인증서 검증 보완 기록
+# 기존 02 파일에서 누락된 당시 터미널 출력을 보완한다. 새 시험 결과가 아니다.
+# 원본 별도 보관 출력에서 발췌. 공개 인증서·공개키의 검증 결과만 포함.
+
+## 인증서 체인 검증 명령과 결과
+fetch_chain () {
+  local leaf_der="$1" tag="$2"
+  echo "=========== $tag ==========="
+  openssl x509 -inform DER -in "$leaf_der" -out "${tag}_leaf.pem"
+
+  local url cur="${tag}_leaf.pem" i=0
+  while :; do
+    url=$(openssl x509 -in "$cur" -noout -text | grep -A1 "Authority Information Access" | grep -oP 'URI:\K\S+' | head -1 || true)
+    [ -z "$url" ] && { echo "  no further AIA URL -> chain head reached"; break; }
+    i=$((i+1))
+    local out="${tag}_ca${i}"
+    echo "  [$i] fetching $url"
+    curl -fsS "$url" -o "${out}.crt" || { echo "  download failed"; break; }
+    if openssl x509 -inform DER -in "${out}.crt" -out "${out}.pem" 2>/dev/null; then :; else cp "${out}.crt" "${out}.pem"; fi
+    echo "      subject: $(openssl x509 -in "${out}.pem" -noout -subject | sed 's/subject=//')"
+    local sub iss
+    sub=$(openssl x509 -in "${out}.pem" -noout -subject)
+    iss=$(openssl x509 -in "${out}.pem" -noout -issuer | sed 's/issuer=/subject=/')
+    [ "$sub" = "$iss" ] && { echo "      ^ self-signed ROOT"; break; }
+    cur="${out}.pem"
+    [ $i -ge 5 ] && break
+  done
+
+  local root="${tag}_ca${i}.pem"
+  cat ${tag}_ca*.pem > "${tag}_bundle.pem" 2>/dev/null || true
+  echo "  --- verify ---"
+  if [ $i -ge 2 ]; then
+    openssl verify -CAfile "$root" -untrusted "${tag}_ca1.pem" -purpose any "${tag}_leaf.pem" \
+      || openssl verify -CAfile "$root" -untrusted "${tag}_ca1.pem" -no_check_time -purpose any "${tag}_leaf.pem"
+  else
+    openssl verify -CAfile "$root" -purpose any "${tag}_leaf.pem" \
+      || openssl verify -CAfile "$root" -no_check_time -purpose any "${tag}_leaf.pem"
+  fi
+  echo
+}
+
+fetch_chain ek_0x1c0000a.der ecc
+fetch_chain ek_0x1c00002.der rsa
+EOF
+ssh -o BatchMode=yes pi4 'bash -s' < /tmp/pi-ekchain.sh
+=========== ecc ===========
+  [1] fetching https://pki.infineon.com/OptigaEccMfrCA064/OptigaEccMfrCA064.crt
+      subject: C=DE, O=Infineon Technologies AG, OU=OPTIGA(TM), CN=Infineon OPTIGA(TM) TPM 2.0 ECC CA 064
+  [2] fetching http://pki.infineon.com/OptigaEccRootCA2/OptigaEccRootCA2.crt
+      subject: C=DE, O=Infineon Technologies AG, OU=OPTIGA(TM) Devices, CN=Infineon OPTIGA(TM) ECC Root CA 2
+      ^ self-signed ROOT
+  --- verify ---
+ecc_leaf.pem: OK
+
+=========== rsa ===========
+  [1] fetching https://pki.infineon.com/OptigaRsaMfrCA064/OptigaRsaMfrCA064.crt
+      subject: C=DE, O=Infineon Technologies AG, OU=OPTIGA(TM), CN=Infineon OPTIGA(TM) TPM 2.0 RSA CA 064
+  [2] fetching http://pki.infineon.com/OptigaRsaRootCA2/OptigaRsaRootCA2.crt
+      subject: C=DE, O=Infineon Technologies AG, OU=OPTIGA(TM) Devices, CN=Infineon OPTIGA(TM) RSA Root CA 2
+      ^ self-signed ROOT
+  --- verify ---
+rsa_leaf.pem: OK
+
+
+## ECC EK 공개키와 인증서 공개키 대조
+=== 2. does the EK match the certificate's public key? ===
+  EK from TPM : a9805f91ab893773499e6f6a3a10d7aed5005ddbd9a82f2873acbbd3ccb664bf
+  EK from cert: a9805f91ab893773499e6f6a3a10d7aed5005ddbd9a82f2873acbbd3ccb664bf
+  MATCH - the EK in this TPM is exactly the key Infineon certified.
+
+
+## RSA EK 공개키와 인증서 공개키 대조
+=== 1. EK from TPM vs Infineon certificate ===
+  MATCH  b3ee0fdce791b3cb6a9789955bdd08ebb247500fdf6ab3de34a2786fa6ae2af2

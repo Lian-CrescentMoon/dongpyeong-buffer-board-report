@@ -18,26 +18,26 @@
 <line class="md" x1="330" y1="200" x2="556" y2="200" marker-end="url(#a)"/><text class="s" x="340" y="190">2. 4초 조각 .ts (RAM에만)</text>
 <rect class="note" x="575" y="225" width="400" height="74" rx="6"/>
 <text class="xs" x="585" y="250">3. 조각마다 새 데이터키 → AES-256-GCM 암호화</text>
-<text class="xs" x="585" y="272">데이터키는 서버 공개키로 HPKE 봉투, 앞 조각 해시 연결</text>
-<text class="xs" x="585" y="292">(보드에는 복호화 키 없음)</text>
-<line class="md" x1="560" y1="330" x2="1006" y2="330" marker-end="url(#a)"/><text class="s" x="580" y="320">4. 레코드 원자적 기록 (임시파일→fsync→이름 바꾸기)</text>
-<text class="xs" x="575" y="360">5. 기록이 끝난 뒤에 RAM 평문 조각 삭제</text>
+<text class="xs" x="585" y="272">데이터키는 서버 공개키로 HPKE 봉투, 이전 사슬 해시 연결</text>
+<text class="xs" x="585" y="292">(서버 비밀키는 보드에 저장하지 않음)</text>
+<line class="md" x1="560" y1="330" x2="1006" y2="330" marker-end="url(#a)"/><text class="s" x="580" y="320">4. 임시파일 기록→fsync→이름 변경→디렉터리 fsync</text>
+<text class="xs" x="575" y="360">5. 저장 후 RAM 영역의 평문 파일 삭제 (안전한 메모리 소거는 아님)</text>
 
-<rect class="note" x="20" y="392" width="1360" height="34" rx="6"/><text class="s" x="30" y="415">60초마다 (TPM 앵커)</text>
+<rect class="note" x="20" y="392" width="1360" height="34" rx="6"/><text class="s" x="30" y="415">약 60초 주기 (새 레코드가 있을 때 앵커 생성)</text>
 <line class="mt" x1="560" y1="460" x2="786" y2="460" marker-end="url(#a)"/><text class="s" x="575" y="450">6. NV 카운터 +1, 사슬 끝 서명 요청</text>
 <line class="mt" x1="790" y1="500" x2="564" y2="500" marker-end="url(#a)"/><text class="s" x="600" y="525">7. 카운터 값 + ECDSA 서명</text>
 <line class="md" x1="560" y1="560" x2="1006" y2="560" marker-end="url(#a)"/><text class="s" x="580" y="550">8. 앵커 파일 기록</text>
 
-<rect class="note" x="20" y="592" width="1360" height="34" rx="6"/><text class="s" x="30" y="615">5초마다 (관제 서버가 가져감 · 시험대 방식)</text>
+<rect class="note" x="20" y="592" width="1360" height="34" rx="6"/><text class="s" x="30" y="615">주기 처리 후 5초 대기 (PC가 SSH로 수신)</text>
 <line class="ms" x1="1260" y1="660" x2="1014" y2="660" marker-end="url(#a)"/><text class="s" x="1030" y="650">9. 새 레코드·앵커 목록 요청</text>
 <line class="ms" x1="1010" y1="710" x2="1256" y2="710" marker-end="url(#a)"/><text class="s" x="1030" y="700">10. 레코드·앵커 전송</text>
 <rect class="note" x="1030" y="730" width="350" height="120" rx="6"/>
 <text class="xs" x="1040" y="755">11. 서버 검사</text>
-<text class="xs" x="1040" y="777">· 순번 연속 · 앞 조각 해시 일치</text>
-<text class="xs" x="1040" y="799">· 복호(인증 태그) · TPM 서명(등록 키)</text>
+<text class="xs" x="1040" y="777">· 순번 연속 · 이전 사슬 해시 일치</text>
+<text class="xs" x="1040" y="799">· 복호·서명 · 앵커 사슬 해시 일치</text>
 <text class="xs" x="1040" y="821">· 카운터가 이전보다 큰지</text>
 <text class="xs" x="1040" y="843">하나라도 틀리면 정지·경보</text>
 <line class="ms" x1="1260" y1="890" x2="564" y2="890" marker-end="url(#a)"/><text class="s" x="760" y="880">12. 확인 응답(ack): 마지막으로 검증한 앵커까지</text>
 <line class="md" x1="560" y1="960" x2="1006" y2="960" marker-end="url(#a)"/><text class="s" x="575" y="950">13. 확인됐고 5분 지난 레코드만 삭제</text>
-<text class="xs" x="575" y="990">확인 안 된 레코드는 망이 끊겨 있는 동안 계속 보관</text>
+<text class="xs" x="575" y="990">미확인 레코드는 가용 공간 내 보관 · 포화 시 신규 조각 폐기</text>
 </svg></body></html>
