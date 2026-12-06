@@ -13,14 +13,35 @@
 
 ![암호화 및 회수 순서](figures/fig4_sequence.png)
 
+<details>
+<summary>레코드·앵커 포맷 및 TPM 키 계층 구조 보기</summary>
+
+![레코드 및 해시 체인 포맷](figures/fig5_format.png)
+![TPM 키 계층 및 신원 검증 구조](figures/fig6_keys.png)
+
+</details>
+
 ## 테스트 결과
 
 ### 1. TPM 2.0 연동 및 위변조 탐지 단위 테스트 (`code/2026-08_prototype/`)
 
-SLB9672 TPM 모듈에서 EK 인증서 체인 검증, AK 자격 활성화, PCR 16 조건부 키 봉인을 확인하고 암복호화 및 서명 처리 시간을 측정했습니다.
+Raspberry Pi 4와 SLB9672 TPM 모듈에서 EK 인증서 체인 검증, AK 자격 활성화, PCR 16 조건부 키 봉인을 확인하고 암복호화 및 서명 처리 시간을 측정했습니다([`07_performance.txt`](evidence/2026-08_tpm/07_performance.txt)).
 
-- **단위 처리 시간 (Pi 4 기준)**: 2 MB 영상 조각 암호화 중앙값 53.0 ms(약 37.7 MB/s), TPM NV 카운터 증가 및 읽기 435.3 ms, ECDSA 서명 393.3 ms로 4초 주기 조각 암호화와 1분 주기 앵커 생성이 실시간 스트림 속도를 충분히 따라잡는 것을 확인했습니다.
-- **공격 시나리오 4종 차단**: 암호문 1비트 변조(GCM 태그 불일치), 서버 공개키로 위조한 레코드 삽입 후 해시 체인 재계산(TPM 서명 불일치), 중간 레코드 삭제(순번 및 누적 해시 불일치), 과거 앵커 재전송(TPM 카운터 역행)을 각각 주입해 서버 검증 단계에서 모두 거부되는지 확인했습니다. (출력 로그: [`evidence/2026-08_tpm/`](evidence/2026-08_tpm/))
+| 측정 항목 | 조건 | 실측 중앙값 / 오버헤드 | 비고 |
+| --- | --- | --- | --- |
+| 영상 조각 암호화 (HPKE + AES-256-GCM) | 2.0 MB (8 Mbps / 2초 기준) | `53.0 ms` (`37.7 MB/s`) | 실시간 대비 38배 여유 |
+| TPM NV 단조 카운터 증가 및 읽기 | `tpm2_nvincrement` + 읽기 | `435.3 ms` | 60초 앵커 기준 점유율 `1.48%` |
+| TPM ECDSA P-256 서명 | 32B 다이제스트 서명 | `393.3 ms` | 카운터 포함 약 `829 ms/분` |
+| 봉투 암호화 저장 오버헤드 | 2,000,000 B 페이로드 | `+374 B` (`0.019%`) | 보드 온도 `44.8°C`, 스로틀링 없음 |
+
+위변조 공격 시나리오 4종을 주입해 서버 검증 단계(`server_verify.py`)에서 모두 거부되는지 확인했습니다([`06_attack_simulations.txt`](evidence/2026-08_tpm/06_attack_simulations.txt)).
+
+| 공격 시나리오 | 주입 방법 | 서버 검증 결과 |
+| --- | --- | --- |
+| 암호문 변조 | `seg_000012.bin` 암호문 1바이트 반전 | 거부 (`InvalidTag` 및 13번 체인 단절) |
+| 공개키 위조 후 체인 재계산 | 서버 공개키로 12번 이후 레코드 위조·재암호화 | 거부 (`anchor@15`, `anchor@20` TPM 서명 체인 불일치) |
+| 중간 구간 삭제 | 13·14번 레코드 파일 삭제 | 거부 (`SEQUENCE GAP` 및 체인 단절) |
+| 과거 상태 재전송 (롤백) | `min_counter=6` 상태에서 카운터 3·4 유효 앵커 재제출 | 거부 (`counter <= REPLAY` 탐지) |
 
 ### 2. 카메라 연동 연속 구동 테스트 (`code/2026-10_bench/`)
 
@@ -29,6 +50,8 @@ Pi 4 카메라, Pi 5 버퍼 보드, Windows PC 관제 서버를 연결해 약 1�
 - 총 953개의 영상 레코드(4초 단위)와 64개의 TPM 서명 앵커(NV 카운터 16→80)가 생성되었고, 서버에서 검증 오류나 누락 없이 전량 복호화되었습니다([`server_state_final.json`](evidence/2026-10_bench/logs/server_state_final.json)).
 - 회수가 잠시 지연된 구간에서도 보드에 쌓인 29개 레코드(60.0 MB)와 앵커 2개를 5.1초 만에 가져와 검증을 마쳤으며, 복호화된 영상 프레임이 정상 재생되는 것을 확인했습니다([`decrypted_frames_contact_sheet.jpg`](evidence/2026-10_bench/images/decrypted_frames_contact_sheet.jpg)).
 
+![복호화 검증 프레임](evidence/2026-10_bench/images/decrypted_frames_contact_sheet.jpg)
+
 ## 저장소 구성
 
 - [`report/`](report/): 개발 결과 보고서 ([PDF](report/동평기술_영상버퍼보드_개발보고서.pdf), [HWP](report/동평기술_영상버퍼보드_개발보고서.hwp))
@@ -36,5 +59,5 @@ Pi 4 카메라, Pi 5 버퍼 보드, Windows PC 관제 서버를 연결해 약 1�
 - [`code/2026-10_bench/`](code/2026-10_bench/): 카메라 RTSP 송출(`pi4/`), 버퍼 보드 녹화 및 서명 데몬(`pi5/`), 관제 서버 회수 및 검증(`server/`) 코드
 - [`evidence/2026-08_tpm/`](evidence/2026-08_tpm/): TPM 신원 확인, 키 봉인, 암복호화, 공격 차단, 처리 시간 측정 로그
 - [`evidence/2026-10_bench/`](evidence/2026-10_bench/): 연속 구동 서버 로그, 최종 상태 JSON, 설정 명령 기록, RTSP 및 복호화 프레임 캡처
-- [`figures/`](figures/): 전체 구조, 시험대 매핑, 동작 시퀀스, 키 구조 다이어그램
+- [`figures/`](figures/): 전체 구조, 시험대 매핑, 동작 시퀀스, 레코드 포맷 및 키 계층 다이어그램
 - [`docs/os_image_and_setup.md`](docs/os_image_and_setup.md): 라즈베리파이 OS 환경 및 네트워크, 서비스 설정 정리
