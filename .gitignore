@@ -4,3 +4,5 @@ __pycache__/
 *.raw.private
 server_sk.raw
 work/
+report/전수검토/
+evidence/rewrite_v5/
